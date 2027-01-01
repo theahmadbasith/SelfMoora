@@ -32,6 +32,8 @@ export default function BottomNav({ currentView, setView }: BottomNavProps) {
             <button 
               key={item.id} 
               onClick={() => setView(item.id)}
+              aria-label={item.label}
+              aria-current={isActive ? 'page' : undefined}
               className={`flex items-center justify-center transition-all duration-300 rounded-full tap-highlight-transparent ${
                 isActive 
                   ? 'bg-blue-600 text-white px-4 py-2 font-bold shadow-blue-600/20 shadow-md' 
