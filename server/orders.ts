@@ -1,10 +1,10 @@
 import { FieldValue, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { isOnline, orderTotals, splitAmounts, type Method, type PriceLine } from '../shared/pricing.js';
+import { DINE_IN, TAKEAWAY, isQueue } from '../shared/place.js';
 import { methodsFor, outletMenu, outletTables, servingOutlet, storeSettings, voucherActive, type Row } from './catalog.js';
 import { ApiError, docId, orderId, text } from './http.js';
 
 const JAKARTA = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' });
-const TAKEAWAY = 'Bawa Pulang';
 
 interface WantedItem { productId: string; quantity: number; variants: { groupName: string; optionName: string }[]; notes: string }
 
@@ -55,7 +55,8 @@ export async function createOrder(db: Firestore, body: any) {
     db.collection('outlet_products').where('outlet_id', '==', outlet.id).limit(1).get(),
   ]);
   const table = text(body.table, 80) || TAKEAWAY;
-  if (table !== TAKEAWAY && !outletTables(outlet, store).includes(table)) throw new ApiError(409, 'Meja tidak terdaftar. Pindai ulang QR di meja Anda.');
+  // Outlet antrian tidak memakai nomor meja, jadi hanya mengenal makan di tempat atau bawa pulang.
+  if (table !== TAKEAWAY && !(isQueue(outlet.service_mode) ? table === DINE_IN : outletTables(outlet, store).includes(table))) throw new ApiError(409, 'Meja tidak terdaftar. Pindai ulang QR di meja Anda.');
   const voucher = code ? vouchers!.docs.map(d => d.data()).find(v => String(v.code).toUpperCase() === code && voucherActive(v)) : null;
   if (code && !voucher) throw new ApiError(409, 'Kode promo sudah tidak berlaku.');
   const splitting = Array.isArray(body.split) && body.split.length > 0;
@@ -71,6 +72,10 @@ export async function createOrder(db: Firestore, body: any) {
     const existing = await tx.get(ref);
     // Pengiriman ulang karena sinyal putus mengembalikan pesanan yang sama.
     if (existing.exists) return { ...existing.data()!, id };
+    const now = new Date();
+    const date = JAKARTA.format(now);
+    const counterRef = db.doc(`self_order_counters/${outlet.id}_${date}`);
+    const counter = await tx.get(counterRef);
     const productDocs = await tx.getAll(...ids.map(p => db.doc(`products/${p}`)));
     const settingDocs = usesOutletStock ? await tx.getAll(...ids.map(p => db.doc(`outlet_products/${outlet.id}_${p}`))) : [];
     const products = productDocs.filter(d => d.exists).map(d => ({ ...d.data(), id: d.id }) as Row);
@@ -104,15 +109,15 @@ export async function createOrder(db: Firestore, body: any) {
     const split = splitting ? splitAmounts(sum.total, body.split.map((s: any) => s?.amount)) : null;
     if (splitting && !split) throw new ApiError(400, 'Pembagian tagihan tidak sesuai dengan total. Atur ulang.');
 
-    const now = new Date();
-    const date = JAKARTA.format(now);
+    // Huruf W membedakannya dari nomor antrian buatan perangkat kasir.
+    const queue = (Number(counter.get('last')) || 0) + 1;
     // Split bill dengan bagian tunai perlu diketahui kasir sejak awal.
     const channel = splitting ? (body.split.some((p: any) => p?.method === 'tunai') ? 'kasir' : 'online') : isOnline(method as Method | null) ? 'online' : method!.category === 'tunai' ? 'kasir' : 'manual';
     const label = splitting ? `Split bill ${split!.length} orang` : method!.name;
     const order: DocumentData = {
       id, outlet_id: outlet.id, outlet_name: outlet.name, brand_id: outlet.brand_id ?? null, source: 'self_order', revision: 1, business_date: date, date: now.toISOString(),
       receipt_number: [String(outlet.code || 'MOORA').toUpperCase().replace(/[^A-Z0-9]/g, ''), date.replace(/-/g, '').slice(2), 'WEB', id.slice(0, 5).toUpperCase()].join('-'),
-      subtotal: sum.subtotal, discount_type: voucher?.type ?? null, discount_value: Number(voucher?.value) || 0, discount_amount: sum.discount, voucher_code: voucher?.code ?? null,
+      queue_number: `W${queue}`, subtotal: sum.subtotal, discount_type: voucher?.type ?? null, discount_value: Number(voucher?.value) || 0, discount_amount: sum.discount, voucher_code: voucher?.code ?? null,
       tax_and_service: sum.tax + sum.adminFee, tax_amount: sum.tax, admin_fee: sum.adminFee, total: sum.total,
       profit: items.reduce((total, i) => total + i.subtotal - i.hpp * i.quantity, 0) - sum.discount,
       payment_method_id: method?.id ?? 'split', payment_method_name: label, payment_channel: channel, payment_amount: 0, payments: [], change: 0,
@@ -122,6 +127,7 @@ export async function createOrder(db: Firestore, body: any) {
       opened_at: now.toISOString(), closed_at: null, items, updated_at: FieldValue.serverTimestamp(),
     };
     tx.create(ref, order);
+    tx.set(counterRef, { last: queue, outlet_id: outlet.id, date });
     mirror(tx, db, order);
     for (const [productId, quantity] of need) tx.update(db.doc(usesOutletStock ? `outlet_products/${outlet.id}_${productId}` : `products/${productId}`), { stock: FieldValue.increment(-quantity) });
     return order;

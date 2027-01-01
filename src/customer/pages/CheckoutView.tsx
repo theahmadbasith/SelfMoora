@@ -1,7 +1,9 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { ChevronLeft, QrCode, CreditCard, ArrowRight, Smartphone, LayoutGrid, User, Trash2, Plus, Minus, Share2, CheckCircle2, TicketPercent, Hash, ShoppingBag } from 'lucide-react';
 import { RpIcon } from '@/components/ui/RpIcon';
-import { FORMAT_IDR, parseTableNumber } from '@/lib/utils';
+import { FORMAT_IDR } from '@/lib/utils';
+import { placeText } from '../../../shared/place';
+import PlacePicker from '../components/PlacePicker';
 import { toast } from 'sonner';
 import { useDbQuery } from '@/hooks/db-hooks';
 import { findVoucher } from '@/data/api';
@@ -56,6 +58,7 @@ export interface CheckoutViewProps {
   setCart: React.Dispatch<React.SetStateAction<CartItem[]>> | ((cart: CartItem[]) => void);
   tableNumber?: string | number;
   setTableNumber: (val: string) => void;
+  places: string[];
   appliedVoucher?: any;
   setAppliedVoucher?: (v: any) => void;
   splitConfig?: any;
@@ -127,58 +130,12 @@ export const PaymentLogoBlock = React.memo(({ src, alt, IconComponent, isSelecte
 });
 PaymentLogoBlock.displayName = 'PaymentLogoBlock';
 
-const OrderInfoBlock = React.memo(({ customerName, tableNumber }: { customerName?: string | null, tableNumber?: string | number }) => {
-  const parsedTable = parseTableNumber(tableNumber);
-  
-  return (
-    <div className="bg-white dark:bg-slate-900 p-5">
-      <h3 className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-4">
-        Detail Pemesan
-      </h3>
-      <div className="flex flex-col gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-9 h-9 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-            <User size={18} className="text-blue-600 dark:text-blue-400" />
-          </div>
-          <div className="flex-1">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-none mb-1">Nama pemesan</p>
-            <p className="text-sm font-bold text-slate-900 dark:text-white leading-none">
-              {customerName || 'Tamu'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3.5">
-          <div className="w-9 h-9 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-            {parsedTable.isTakeAway ? (
-              <ShoppingBag size={18} className="text-blue-600 dark:text-blue-400" />
-            ) : (
-              <Hash size={18} className="text-blue-600 dark:text-blue-400" />
-            )}
-          </div>
-          <div className="flex-1">
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 leading-none mb-1.5">Tipe pesanan</p>
-            {parsedTable.isTakeAway ? (
-              <span className="inline-flex items-center text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700">
-                Bawa pulang
-              </span>
-            ) : (
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-900/30 px-2.5 py-1 rounded-md border border-blue-100 dark:border-blue-800/50">
-                  {parsedTable.area}
-                </span>
-                <span className="inline-flex items-center text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700">
-                  {/^\d+$/.test(parsedTable.table) ? `Meja ${parsedTable.table}` : parsedTable.table}
-                </span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-});
-OrderInfoBlock.displayName = 'OrderInfoBlock';
+const OrderInfoBlock = ({ customerName, place, places, setPlace }: { customerName?: string | null; place: string; places: string[]; setPlace: (place: string) => void }) => (
+  <div className="space-y-3 bg-white p-5 dark:bg-slate-900">
+    <p className="text-sm text-slate-500 dark:text-slate-400">Atas nama <b className="text-slate-900 dark:text-white">{customerName || 'Tamu'}</b></p>
+    <PlacePicker options={places} value={place} onChange={setPlace} />
+  </div>
+);
 
 const CartItemListBlock = React.memo(({ cart, updateCartQty, onAddMore }: { cart: CartItem[], updateCartQty?: (id: string | number, delta: number) => void, onAddMore: () => void }) => {
   return (
@@ -281,6 +238,8 @@ export default function CheckoutView({
   setFinalOrderData, 
   setCart, 
   tableNumber, 
+  places,
+  setTableNumber,
   appliedVoucher, 
   setAppliedVoucher, 
   splitConfig, 
@@ -507,7 +466,7 @@ export default function CheckoutView({
     try {
       const order = await submit();
       const items = order.items.map((i: any) => `- ${i.product_name} x${i.quantity} (${FORMAT_IDR(i.subtotal)})`).join('\n');
-      const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${order.customer_name}\n*Meja:* ${order.table_number}\n*No. pesanan:* ${order.receipt_number}\n\n${items}\n\n*Total tagihan:* ${FORMAT_IDR(order.total)}\n*Metode:* ${order.payment_method_name}`;
+      const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${order.customer_name}\n*Nomor antrian:* ${order.queue_number}\n*Tempat:* ${placeText(order.table_number)}\n*No. pesanan:* ${order.receipt_number}\n\n${items}\n\n*Total tagihan:* ${FORMAT_IDR(order.total)}\n*Metode:* ${order.payment_method_name}`;
       if (chat) chat.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
       setCart([]);
       setPaymentProcessOpen(false);
@@ -566,7 +525,7 @@ export default function CheckoutView({
       {/* 2. Body Scrollable */}
       <div className="flex-1 flex flex-col pb-6">
         
-        <OrderInfoBlock customerName={customerName} tableNumber={tableNumber} />
+        <OrderInfoBlock customerName={customerName} place={String(tableNumber ?? '')} places={places} setPlace={setTableNumber} />
         <SectionSpacer />
 
         <CartItemListBlock cart={cart} updateCartQty={updateCartQty} onAddMore={() => setView('menu')} />

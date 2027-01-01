@@ -2,7 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { FileText, ChevronRight, X, Smartphone, Ticket, User, Scissors, MessageCircle, Headset, Phone, Edit2, BellRing, Store } from 'lucide-react';
 import { callWaiter } from '@/data/api';
 import { chooseOutlet } from '@/data/outlet';
-import { openWhatsApp as chat, parseTableNumber } from '@/lib/utils';
+import { openWhatsApp as chat } from '@/lib/utils';
+import { placeOf, placeText } from '../../../shared/place';
 import { useDbQuery } from '@/hooks/db-hooks';
 import { toast } from 'sonner';
 
@@ -88,7 +89,7 @@ export default function OthersView({
   };
 
   const [calling, setCalling] = useState(false);
-  const atTable = !parseTableNumber(tableNumber).isTakeAway;
+  const atTable = placeOf(tableNumber).table;
   const handleCallWaiter = async () => {
     setCalling(true);
     try {
@@ -104,11 +105,7 @@ export default function OthersView({
   };
 
   // Pre-filled messages templates
-  const orderMessageTemplate = (() => {
-    const parsed = parseTableNumber(tableNumber);
-    const locText = parsed.isTakeAway ? '(Bawa pulang)' : `(${parsed.area} - Meja ${parsed.table})`;
-    return `Halo Admin, saya *${customerName || 'Tamu'}* ${locText}. Saya butuh bantuan terkait pesanan saya.`;
-  })();
+  const orderMessageTemplate = `Halo, saya *${customerName || 'Tamu'}* (${placeText(tableNumber)}). Saya butuh bantuan terkait pesanan saya.`;
   const techMessageTemplate = `Halo Tim Support, saya *${customerName || 'Tamu'}*. Saya mengalami kendala teknis saat menggunakan aplikasi pemesanan.`;
 
   return (
@@ -145,27 +142,7 @@ export default function OthersView({
                 </button>
               </div>
               
-              {/* Table / Order Type Badge */}
-              <div className="flex items-center gap-1.5 mt-2.5 text-slate-600 dark:text-slate-300 text-xs font-medium">
-                {(() => {
-                  const parsed = parseTableNumber(tableNumber);
-                  return parsed.isTakeAway ? (
-                    <span className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[9px] sm:text-[10px] font-extrabold px-3 py-1.5 rounded-xl shadow-sm uppercase tracking-wide">
-                      Bawa pulang
-                    </span>
-                  ) : (
-                    <div className="flex items-center gap-1.5">
-                      <span className="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-[9px] sm:text-[10px] font-extrabold px-3 py-1.5 rounded-xl shadow-sm tracking-wide uppercase leading-none">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></span>
-                        {parsed.area}
-                      </span>
-                      <span className="inline-flex items-center bg-blue-600 border border-blue-500 text-white text-[9px] sm:text-[10px] font-black px-3.5 py-1.5 rounded-xl shadow-md tracking-wide uppercase leading-none">
-                        {/^\d+$/.test(parsed.table) ? `Meja ${parsed.table}` : parsed.table}
-                      </span>
-                    </div>
-                  );
-                })()}
-              </div>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{placeText(tableNumber)}</p>
             </div>
           </div>
         </div>

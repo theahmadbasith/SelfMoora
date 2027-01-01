@@ -5,7 +5,8 @@ import {
   LucideIcon, MessageCircle
 } from 'lucide-react';
 import { RpIcon } from '@/components/ui/RpIcon';
-import { FORMAT_IDR, formatReceiptTable, openWhatsApp } from '@/lib/utils';
+import { FORMAT_IDR, openWhatsApp } from '@/lib/utils';
+import { placeText } from '../../../shared/place';
 import { cancelOrder, useStore } from '@/data/store';
 import { useDbQuery } from '@/hooks/db-hooks';
 import { toast } from 'sonner';
@@ -91,7 +92,7 @@ export default function HistoryView({ setView, customerName, storeSettings }: Hi
   const canCancel = (tx: any) => tx.status === 'belum lunas' && tx.kitchen_status === 'pending' && !tx.payments?.length;
 
   const handleSendWaProof = (tx: any) => {
-    const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${tx.customer_name}\n*Meja:* ${formatReceiptTable(tx.table_number)}\n*No. pesanan:* ${tx.receipt_number}\n*Total tagihan:* ${FORMAT_IDR(tx.total)}\n*Metode:* ${tx.payment_method_name}`;
+    const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${tx.customer_name}\n*Nomor antrian:* ${tx.queue_number ?? '-'}\n*Tempat:* ${placeText(tx.table_number)}\n*No. pesanan:* ${tx.receipt_number}\n*Total tagihan:* ${FORMAT_IDR(tx.total)}\n*Metode:* ${tx.payment_method_name}`;
     if (!openWhatsApp(storeSettings?.phone, text)) toast.error('Nomor WhatsApp outlet belum diatur.');
   };
 
@@ -265,10 +266,10 @@ export default function HistoryView({ setView, customerName, storeSettings }: Hi
                       {tx.table_number && (
                         <div className="text-right border-r border-slate-200 dark:border-slate-700 pr-2 sm:pr-4">
                           <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">
-                            {String(tx.table_number) === 'Bawa Pulang' ? 'Tipe' : 'Meja'}
+                            Tempat
                           </p>
                           <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate max-w-[80px] sm:max-w-[120px]">
-                            {String(tx.table_number) === 'Bawa Pulang' ? 'Bawa pulang' : tx.table_number}
+                            {placeText(tx.table_number)}
                           </p>
                         </div>
                       )}

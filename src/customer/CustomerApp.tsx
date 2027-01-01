@@ -7,6 +7,7 @@ import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { startSync, useStore } from '@/data/store';
 import OutletGate from './OutletGate';
 import { FORMAT_IDR, base64Decode, generateTableId } from '@/lib/utils';
+import { DINE_IN, TAKEAWAY, isQueue } from '../../shared/place';
 import { useThemeColor } from '@/hooks/use-theme-color';
 
 // Pages - Code-split
@@ -145,8 +146,8 @@ export default function CustomerApp() {
     return '';
   });
   const [tableNumber, setTableNumber] = useState<string>(() => {
-    if (typeof window !== 'undefined') return localStorage.getItem('moora_tableNumber') || 'Bawa Pulang';
-    return 'Bawa Pulang';
+    if (typeof window !== 'undefined') return localStorage.getItem('moora_tableNumber') || '';
+    return '';
   });
 
   useEffect(startSync, []);
@@ -272,6 +273,11 @@ export default function CustomerApp() {
   const [splitConfig, setSplitConfig] = useState<any>(null);
 
   const storeSettings: StoreSettings | null = useDbQuery<StoreSettings>('storeSettings')[0] ?? null;
+  const queue = isQueue((storeSettings as any)?.serviceMode);
+  // Meja yang terakhir dipindai diingat supaya pelanggan bisa kembali dari pilihan bawa pulang.
+  const [myTable, setMyTable] = useState<string>(() => localStorage.getItem('moora_myTable') || '');
+  useEffect(() => { localStorage.setItem('moora_myTable', myTable); }, [myTable]);
+  const places = queue ? [DINE_IN, TAKEAWAY] : myTable ? [myTable, TAKEAWAY] : [TAKEAWAY];
   const products = useDbQuery<any>('products');
   const status = useStore(s => s.status);
 
@@ -421,8 +427,9 @@ export default function CustomerApp() {
       ? (storeSettings as any).tables 
       : [];
 
-    // "Bawa Pulang" (Take Away) is always valid
-    if (tableNumber === 'Bawa Pulang') return;
+    if (queue) { if (tableNumber !== TAKEAWAY && tableNumber !== DINE_IN) setTableNumber(DINE_IN); return; }
+    if (tableNumber === TAKEAWAY) return;
+    if (!tableNumber || tableNumber === DINE_IN) { setTableNumber(myTable || TAKEAWAY); return; }
 
     // Resolve tableNumber from hash ID to raw table name if possible
     let resolvedTable = activeTables.find(
@@ -440,6 +447,7 @@ export default function CustomerApp() {
     }
 
     if (resolvedTable) {
+      setMyTable(String(resolvedTable));
       if (resolvedTable !== tableNumber) {
         setTableNumber(resolvedTable);
       }
@@ -447,7 +455,8 @@ export default function CustomerApp() {
     }
 
     // Invalid or inactive table: redirect to takeaway ("Bawa Pulang")
-    setTableNumber('Bawa Pulang');
+    setMyTable('');
+    setTableNumber(TAKEAWAY);
     
     // Clean up URL query params and pathname if necessary to avoid persistent invalid state in URL
     if (typeof window !== 'undefined') {
@@ -463,10 +472,10 @@ export default function CustomerApp() {
       window.history.replaceState(window.history.state, '', url.toString());
     }
 
-    toast.error('Nomor meja tidak terdaftar atau dinonaktifkan. Dialihkan ke Bawa Pulang.', {
+    toast.error('QR meja ini sudah tidak berlaku. Minta bantuan kasir, atau pesan untuk dibawa pulang.', {
       id: 'table-validation-error', // Prevent duplicate toasts
     });
-  }, [storeSettings, tableNumber]);
+  }, [storeSettings, tableNumber, queue, myTable]);
 
   // Splash Screen & Routing Logic
   useEffect(() => {
@@ -624,6 +633,7 @@ export default function CustomerApp() {
             setFinalOrderData={setFinalOrderData as any}
             tableNumber={tableNumber}
             setTableNumber={setTableNumber}
+            places={places}
             splitConfig={splitConfig}
             setSplitConfig={setSplitConfig}
           />
@@ -645,13 +655,7 @@ export default function CustomerApp() {
           />
         )}
 
-        <CustomerInfoModal
-          isOpen={showCustomerModal}
-          onClose={() => setShowCustomerModal(false)}
-          onSubmit={handleCustomerInfoSubmit}
-          initialCustomerName={customerName}
-          initialTableNumber={tableNumber}
-        />
+        {showCustomerModal && status === 'ready' && tableNumber && <CustomerInfoModal name={customerName} place={tableNumber} places={places} onSubmit={handleCustomerInfoSubmit} />}
 
         {/* Floating Cart & Navigation */}
         {['menu', 'tracking', 'others', 'landing'].includes(viewState) && tableNumber && (

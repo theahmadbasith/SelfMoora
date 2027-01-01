@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import type { Transaction, StoreSettings, TransactionItemRecord } from '@/hooks/db-hooks';
-import { cn, formatReceiptTable } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { placeText } from '../../shared/place';
 import { QRCodeCanvas } from 'qrcode.react';
 
 // Helper: resolve fontSize from either numeric or legacy string enum
@@ -322,7 +323,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
                   {(transaction.customerName || tableVal) && (
                     <div className="flex justify-between w-full gap-2 items-start">
                       <span className="flex-1 text-left min-w-0 break-words">PELANGGAN: {transaction.customerName ? String(transaction.customerName).toUpperCase() : '-'}</span>
-                      <span className="shrink-0 text-right max-w-[60%] break-words">MEJA/TIPE: {tableVal ? formatReceiptTable(tableVal).toUpperCase() : '-'}</span>
+                      <span className="shrink-0 text-right max-w-[60%] break-words">MEJA/TIPE: {tableVal ? placeText(tableVal).toUpperCase() : '-'}</span>
                     </div>
                   )}
                 </div>
@@ -396,7 +397,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
                     {tableVal && (
                       <>
                         <span>Meja/Tipe</span>
-                        <span>: {formatReceiptTable(tableVal)}</span>
+                        <span>: {placeText(tableVal)}</span>
                       </>
                     )}
                   </div>
@@ -473,7 +474,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
                   {tableVal && (
                     <div className="flex justify-between">
                       <span className="text-gray-500">Meja / Tipe:</span>
-                      <span className="font-bold">{formatReceiptTable(tableVal)}</span>
+                      <span className="font-bold">{placeText(tableVal)}</span>
                     </div>
                   )}
                 </div>
@@ -544,7 +545,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
                   {tableVal && (
                     <div className="flex justify-between">
                       <span className="opacity-60">Meja/Tipe</span>
-                      <span>{formatReceiptTable(tableVal)}</span>
+                      <span>{placeText(tableVal)}</span>
                     </div>
                   )}
                 </div>

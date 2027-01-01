@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { BellRing, PartyPopper, X } from 'lucide-react';
-import { TakeawayIcon } from '@/components/ui/TakeawayIcon';
 import { useDbQuery } from '@/hooks/db-hooks';
 import { askReadyNotice } from '@/data/api';
 import { useStore } from '@/data/store';
+import { placeOf, placeText } from '../../../shared/place';
 
 
 interface GlobalReadyAlertProps { storeSettings?: any }
 
 /** Pemberitahuan "pesanan siap" di semua halaman. Hanya untuk pesanan yang menjadi siap selama halaman terbuka. */
 export default function GlobalReadyAlert({ storeSettings }: GlobalReadyAlertProps) {
-  const isAmbil = storeSettings?.deliveryMode === 'ambil';
   const allTxs = useDbQuery<any>('transactions');
   const ordersLoaded = useStore(s => s.ordersLoaded);
   const [activeReadyTx, setActiveReadyTx] = useState<any | null>(null);
@@ -74,7 +73,7 @@ export default function GlobalReadyAlert({ storeSettings }: GlobalReadyAlertProp
 
   const orderNum = activeReadyTx.receipt_number || activeReadyTx.receiptNumber || '-';
   const tableNum = activeReadyTx.table_number || activeReadyTx.tableNumber;
-  const isTakeaway = !tableNum || String(tableNum) === 'Bawa Pulang';
+  const isAmbil = storeSettings?.deliveryMode === 'ambil' || !placeOf(tableNum).table;
 
   return (
     <div
@@ -125,23 +124,23 @@ export default function GlobalReadyAlert({ storeSettings }: GlobalReadyAlertProp
         <div className="p-6 space-y-4">
           <div className="bg-slate-50 dark:bg-slate-800 rounded-2xl p-4 space-y-3">
             <div className="flex justify-between items-center">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Nomor pesanan</span>
-              <span className="font-black text-slate-900 dark:text-white text-sm">{orderNum}</span>
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Nomor antrian</span>
+              <span className="font-black text-slate-900 dark:text-white text-3xl tabular-nums">{activeReadyTx.queue_number ?? orderNum}</span>
             </div>
             <div className="h-px bg-slate-200 dark:bg-slate-700" />
             <div className="flex justify-between items-center">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-                {isTakeaway ? 'Tipe' : 'Meja'}
+                Tempat
               </span>
               <span className="font-black text-slate-900 dark:text-white text-sm">
-                {isTakeaway ? <span className="flex items-center gap-1.5"><TakeawayIcon className="w-4 h-4" /> Bawa pulang</span> : `Meja ${tableNum}`}
+                {placeText(tableNum)}
               </span>
             </div>
             <div className="h-px bg-slate-200 dark:bg-slate-700" />
             <div className="flex justify-between items-center">
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Penyerahan</span>
               <span className="font-black text-sm text-emerald-600 dark:text-emerald-400">
-                {isAmbil ? '📍 Ambil di Kasir' : '🛵 Diantar ke Meja'}
+                {isAmbil ? 'Ambil di kasir' : 'Diantar ke meja'}
               </span>
             </div>
           </div>

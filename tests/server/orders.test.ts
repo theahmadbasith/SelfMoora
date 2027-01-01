@@ -91,6 +91,20 @@ describe('membuat pesanan', () => {
   it('voucher mengurangi total', async () => { expect((await createOrder(db, body({ voucherCode: 'hemat' }))).total).toBe(20_000); });
 });
 
+describe('nomor antrian dan tempat', () => {
+  it('nomor antrian berurutan per outlet per hari', async () => {
+    const first = await createOrder(db, body({ table: '' }));
+    const second = await createOrder(db, body());
+    expect([first.queue_number, second.queue_number]).toEqual(['W1', 'W2']);
+  });
+  it('outlet antrian menerima makan di tempat tanpa meja, outlet bermeja tidak', async () => {
+    await expect(createOrder(db, body({ table: 'Makan di Tempat' }))).rejects.toThrow('Meja tidak terdaftar');
+    await db.doc('outlets/o1').update({ service_mode: 'antrian' });
+    await expect(createOrder(db, body())).rejects.toThrow('Meja tidak terdaftar');
+    expect((await createOrder(db, body({ table: 'Makan di Tempat' }))).table_number).toBe('Makan di Tempat');
+  });
+});
+
 describe('pembatalan', () => {
   it('mengembalikan stok satu kali', async () => {
     const b = body();

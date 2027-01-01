@@ -3,7 +3,8 @@ import { BellRing, Check, Home, ChefHat, MessageCircle } from 'lucide-react';
 import { RpIcon } from '@/components/ui/RpIcon';
 import Receipt from '../../components/Receipt';
 import { useDbQuery, StoreSettings } from '@/hooks/db-hooks';
-import { FORMAT_IDR, formatReceiptTable, openWhatsApp } from '@/lib/utils';
+import { FORMAT_IDR, openWhatsApp } from '@/lib/utils';
+import { placeText } from '../../../shared/place';
 import { followOrder, pushAllowed, pushAvailable } from '@/lib/fcm';
 import { toast } from 'sonner';
 
@@ -71,7 +72,7 @@ export default function SuccessView({ setView, finalOrderData }: SuccessViewProp
   // Kirim bukti transfer manual via WhatsApp
   const handleSendWaProof = () => {
     const items = (finalOrderData.items || []).map((i: any) => `- ${i.product_name} x${i.quantity} (${FORMAT_IDR(i.subtotal)})`).join('\n');
-    const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${liveTransaction?.customer_name}\n*Meja:* ${formatReceiptTable(liveTransaction?.table_number)}\n*No. pesanan:* ${orderNumber}\n\n${items}\n\n*Total tagihan:* ${FORMAT_IDR(total)}\n*Metode:* ${liveTransaction?.payment_method_name}`;
+    const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${liveTransaction?.customer_name}\n*Nomor antrian:* ${liveTransaction?.queue_number ?? '-'}\n*Tempat:* ${placeText(liveTransaction?.table_number)}\n*No. pesanan:* ${orderNumber}\n\n${items}\n\n*Total tagihan:* ${FORMAT_IDR(total)}\n*Metode:* ${liveTransaction?.payment_method_name}`;
     if (!openWhatsApp(storeSettings?.phone, text)) toast.error('Nomor WhatsApp outlet belum diatur.');
   };
 
@@ -91,11 +92,7 @@ export default function SuccessView({ setView, finalOrderData }: SuccessViewProp
 
       {/* Typography */}
       <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-3 tracking-tight">
-        {isLunas 
-          ? 'Pembayaran berhasil' 
-          : isManualNonCash 
-            ? 'Pesanan tercatat' 
-            : 'Pesanan tercatat'}
+        {isLunas ? 'Pembayaran berhasil' : 'Pesanan tercatat'}
       </h2>
       <p className="text-slate-500 dark:text-slate-400 mb-8 max-w-[320px] mx-auto leading-relaxed text-sm">
         {isLunas 
@@ -104,6 +101,8 @@ export default function SuccessView({ setView, finalOrderData }: SuccessViewProp
             ? `Silakan selesaikan transfer ${FORMAT_IDR(total)} ke rekening tujuan, lalu tekan tombol kirim bukti pembayaran via WhatsApp di bawah.`
             : `Silakan siapkan uang tunai sebesar ${FORMAT_IDR(total)} dan lakukan pembayaran di kasir agar pesanan Anda dapat diproses.`}
       </p>
+
+      {liveTransaction?.queue_number && <div className="mb-6 w-full max-w-sm rounded-[1.5rem] bg-blue-600 p-5 text-white"><p className="text-sm">Nomor antrian Anda</p><p className="text-6xl font-black leading-tight tabular-nums">{liveTransaction.queue_number}</p><p className="text-sm text-blue-100">{placeText(liveTransaction.table_number)}</p></div>}
 
       {/* Mini Order Summary Card */}
       <div className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-[1.5rem] p-5 shadow-sm border border-slate-100 dark:border-slate-800 mb-8 text-left space-y-4">

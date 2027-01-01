@@ -15,7 +15,7 @@ const TABLE = 'Teras - 7';
 const seed = {
   'store_settings/s': { store_name: 'Kedai Moora', enable_tax: true, tax_percentage: 10, receipt_footer: 'Terima kasih' },
   'outlets/o1': { name: 'Outlet Pusat', code: 'PST', address: 'Jl. Melati 1', phone: '081200000000', self_order_enabled: true, kitchen_enabled: true, tables: [TABLE], is_active: true, self_order_theme: 'standar' },
-  'outlets/o2': { name: 'Outlet Cabang', self_order_enabled: true, is_active: true, address: 'Jl. Mawar 2' },
+  'outlets/o2': { name: 'Outlet Cabang', code: 'CBG', self_order_enabled: true, service_mode: 'antrian', latitude: -7.47, longitude: 110.21, is_active: true, address: 'Jl. Mawar 2' },
   'outlets/mati': { name: 'Outlet Mati', self_order_enabled: false },
   'categories/c': { name: 'Minuman', order: 1 }, 'categories/m': { name: 'Makanan', order: 2 },
   'products/teh': { name: 'Es Teh Manis', price: 8000, hpp: 2000, stock: 20, category_id: 'c' },
@@ -24,6 +24,7 @@ const seed = {
   'products/mie': { name: 'Mie Godog', price: 22000, hpp: 9000, stock: 3, category_id: 'm' },
   'payment_methods/tunai': { name: 'Tunai', category: 'tunai', provider: 'manual', sort_order: 1 },
   'payment_methods/qris': { name: 'QRIS', category: 'qris', provider: 'midtrans', sort_order: 2 },
+  'banners/b': { title: '<b>Kopi hemat pagi</b><img src=x onerror="window.bocor=1">', description: 'Sampai jam 10', button_text: 'Lihat menu', bg_type: 'gradient', bg_gradient: 'linear-gradient(135deg, #15803d, #38bdf8)', is_active: true, order: 0, version: 2 },
   'vouchers/v': { code: 'HEMAT', type: 'nominal', value: 2000, is_active: true },
 };
 await Promise.all(Object.entries(seed).map(([path, data]) => db.doc(path).set(data)));
@@ -49,7 +50,12 @@ try {
   await page.locator('form button[type=submit]').click();
   await page.getByText('Kedai Moora').first().waitFor();
   await page.waitForTimeout(800);
+  await page.getByText('Kopi hemat pagi').waitFor();
+  assert.equal(await page.evaluate(() => window.bocor), undefined, 'isi banner tidak boleh menjalankan kode');
   await shot('2-beranda');
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await shot('2-beranda-desktop');
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: 'Tambah Es Teh Manis' }).click();
@@ -78,6 +84,7 @@ try {
   // (8.000 + 18.000 + 4.000 - 2.000) + pajak 10%
   assert.equal(saved.total, 30800);
   assert.equal(saved.table_number, TABLE);
+  assert.equal(saved.queue_number, 'W1');
   assert.equal(saved.items.length, 2);
   assert.equal((await db.doc('products/teh').get()).get('stock'), 19);
 
@@ -119,6 +126,36 @@ try {
   await page.getByRole('button', { name: 'Pilih outlet' }).click();
   await page.getByText('Outlet Cabang').waitFor();
   await shot('14-pilih-outlet');
+
+  // Kafe tanpa nomor meja: satu QR outlet, pesanan dipanggil dengan nomor antrian.
+  await page.getByText('Outlet Cabang').click();
+  await page.getByText('Makan di tempat').first().waitFor();
+  await shot('15-antrian');
+  await page.getByRole('link', { name: 'Buka di peta' }).waitFor();
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Tambah Es Teh Manis' }).click();
+  await page.getByRole('button', { name: /Checkout/ }).click();
+  await page.getByRole('button', { name: 'Bawa pulang' }).click();
+  await page.getByRole('button', { name: 'Makan di tempat' }).click();
+  await page.getByText('Pilih cara bayar').click();
+  await page.getByText('Tunai', { exact: true }).last().click();
+  await page.waitForTimeout(600);
+  if (await confirm.count()) await confirm.last().click();
+  await page.waitForTimeout(500);
+  await shot('16-checkout-antrian');
+  await page.getByRole('button', { name: /Pesan sekarang/ }).click();
+  await page.getByText('Nomor antrian Anda').waitFor();
+  await shot('17-nomor-antrian');
+  const queued = (await db.collection('transactions').where('outlet_id', '==', 'o2').get()).docs[0].data();
+  assert.equal(queued.table_number, 'Makan di Tempat');
+  assert.equal(queued.queue_number, 'W1');
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const view of ['landing', 'menu', 'tracking', 'others', 'history']) {
+    await page.goto(`${base}/?view=${view}`);
+    await page.waitForTimeout(900);
+    await shot(`18-desktop-${view}`);
+  }
 
   assert.deepEqual(errors, []);
   console.log('Alur pelanggan berhasil.');

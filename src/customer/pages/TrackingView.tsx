@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { RpIcon } from '@/components/ui/RpIcon';
 import { TakeawayIcon } from '@/components/ui/TakeawayIcon';
-import { FORMAT_IDR, openWhatsApp, parseTableNumber } from '@/lib/utils';
+import { FORMAT_IDR, openWhatsApp } from '@/lib/utils';
+import { placeText } from '../../../shared/place';
 import { isOpenOrder, useStore } from '@/data/store';
 import { toast } from 'sonner';
 import ReceiptModal from '../../components/Receipt';
@@ -266,52 +267,9 @@ export default function TrackingView({
 
       <div className="flex-1 p-5 overflow-y-auto pb-[180px] custom-scrollbar-hide">
         
-        {/* Hero Card: Order & Table Info */}
-        <div className="bg-gradient-to-br from-blue-600 to-indigo-700 rounded-[1.5rem] p-6 shadow-lg shadow-blue-600/20 mb-6 flex justify-between items-center relative overflow-hidden">
-          {/* Decorative blur */}
-          <div className="absolute -right-4 -bottom-4 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
-          
-          <div className="relative z-10">
-            <div className="flex items-center gap-1.5 text-blue-100/80 mb-1">
-              <Hash size={14} />
-              <p className="text-[11px] uppercase font-bold tracking-widest">Nomor pesanan</p>
-            </div>
-            <p className="font-black text-2xl text-white tracking-tight">
-              {liveTx?.receipt_number || liveTx?.receiptNumber || 'TX-???'}
-            </p>
-          </div>
-          
-          <div className="text-right relative z-10 border-l border-white/20 pl-5 flex flex-col items-end">
-            {(() => {
-              const tbl = liveTx?.table_number || liveTx?.tableNumber || '';
-              const parsedTable = parseTableNumber(tbl);
-              return (
-                <>
-                  <div className="flex items-center justify-end gap-1.5 text-blue-100/80 mb-1.5">
-                    <MapPin size={14} />
-                    <p className="text-[11px] uppercase font-bold tracking-widest">
-                      {parsedTable.isTakeAway ? 'Bawa pulang' : 'Lokasi'}
-                    </p>
-                  </div>
-                  <div className="flex flex-col items-end gap-1">
-                    {parsedTable.isTakeAway ? (
-                      <div className="bg-white/10 p-2 rounded-xl backdrop-blur-sm shadow-inner"><TakeawayIcon className="w-8 h-8 text-white drop-shadow-md" /></div>
-                    ) : (
-                      <div className="flex flex-col items-end gap-1.5">
-                        <span className="inline-flex items-center gap-1 bg-white/25 backdrop-blur-md text-white text-[10px] font-extrabold px-3 py-1.5 rounded-xl border border-white/35 tracking-wide uppercase leading-none shadow-sm">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                          {parsedTable.area}
-                        </span>
-                        <span className="inline-flex items-center bg-slate-900 dark:bg-slate-800 border border-slate-950 dark:border-slate-705 text-white text-[11px] sm:text-xs font-black px-3.5 py-1.5 rounded-xl shadow-md tracking-wide uppercase leading-none">
-                          {/^\d+$/.test(parsedTable.table) ? `Meja ${parsedTable.table}` : parsedTable.table}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </>
-              );
-            })()}
-          </div>
+        <div className="mb-6 flex items-center justify-between gap-4 rounded-[1.5rem] bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white">
+          <div><p className="text-sm text-blue-100">Nomor antrian</p><p className="text-4xl font-black leading-tight tabular-nums">{liveTx?.queue_number ?? '-'}</p></div>
+          <div className="min-w-0 text-right"><p className="font-bold">{placeText(liveTx?.table_number)}</p><p className="break-words text-sm text-blue-100">{liveTx?.receipt_number}</p></div>
         </div>
 
         {/* Timeline Status / Payment Notice */}
@@ -419,9 +377,7 @@ export default function TrackingView({
           <button
             onClick={() => {
               const orderNum = liveTx?.receipt_number || liveTx?.receiptNumber || '';
-              const tbl = liveTx?.table_number || liveTx?.tableNumber || '-';
-              const tblLabel = tbl === 'Bawa Pulang' ? 'Bawa pulang' : `Meja *${tbl}*`;
-              const text = `Halo, saya ingin menanyakan status pesanan saya dengan nomor pesanan *${orderNum}* (${tblLabel}). Terimakasih!`;
+              const text = `Halo, saya ingin menanyakan status pesanan saya dengan nomor pesanan *${orderNum}* (${placeText(liveTx?.table_number)}). Terima kasih.`;
               if (!openWhatsApp(storeSettings?.phone, text)) toast.error('Nomor WhatsApp outlet belum diatur.');
             }}
             className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-white rounded-[1.2rem] py-4 font-bold flex items-center justify-center text-sm shadow-lg shadow-[#25D366]/20 active:scale-[0.98] transition-all"

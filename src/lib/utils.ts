@@ -34,32 +34,6 @@ export const openWhatsApp = (phone: string | undefined | null, text: string): bo
   return true;
 };
 
-/**
- * Basic HTML sanitizer to prevent XSS from dangerouslySetInnerHTML.
- * Only allows basic formatting tags: b, i, u, strong, em, br, span.
- * Strips all attributes except style and class.
- */
-export const sanitizeHtml = (html: string | undefined | null): string => {
-  if (!html) return '';
-  
-  // 1. Remove script tags and their content
-  let clean = html.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-  
-  // 2. Remove iframe, object, embed, applet tags
-  clean = clean.replace(/<(iframe|object|embed|applet)\b[^<]*(?:(?!<\/(iframe|object|embed|applet)>)<[^<]*)*<\/(iframe|object|embed|applet)>/gi, '');
-  
-  // 3. Remove all on* event handlers (onclick, onerror, etc.)
-  clean = clean.replace(/ on\w+="[^"]*"/gi, '');
-  clean = clean.replace(/ on\w+='[^']*'/gi, '');
-  clean = clean.replace(/ on\w+=[^\s>]+/gi, '');
-  
-  // 4. Remove javascript: links
-  clean = clean.replace(/href="javascript:[^"]*"/gi, '');
-  clean = clean.replace(/href='javascript:[^']*'/gi, '');
-  
-  return clean;
-};
-
 export const base64Decode = (str: string): string => {
   if (!str) return str;
   try {
@@ -74,18 +48,6 @@ export const base64Decode = (str: string): string => {
     // Ignore and fallback
   }
   return str;
-};
-
-export const parseTableNumber = (t: string | number | null | undefined) => {
-  const s = String(t || '').trim();
-  if (!s || s.toLowerCase() === 'bawa pulang') {
-    return { area: '', table: 'Bawa Pulang', isTakeAway: true };
-  }
-  if (s.includes(' - ')) {
-    const parts = s.split(' - ');
-    return { area: parts[0], table: parts[1], isTakeAway: false };
-  }
-  return { area: 'Lantai 1', table: s, isTakeAway: false }; // fallback area
 };
 
 export const generateTableId = (str: string): string => {
@@ -114,21 +76,4 @@ export const generateTableId = (str: string): string => {
     result += chars[seed % chars.length];
   }
   return result;
-};
-
-export const formatReceiptTable = (t: string | number | null | undefined): string => {
-  const s = String(t || '').trim();
-  const lower = s.toLowerCase();
-  if (!s || lower === 'bawa pulang' || lower === 'take away' || lower === 'takeaway') {
-    return 'Bawa Pulang';
-  }
-  if (s.includes(' - ')) {
-    const parts = s.split(' - ');
-    const area = parts[0].trim();
-    const table = parts[1].trim();
-    const tableLabel = /^\d+$/.test(table) ? `Meja ${table}` : table;
-    return `${tableLabel} (${area})`;
-  }
-  const cleanTable = s.replace(/^(meja\s+)+/i, '').trim();
-  return /^\d+$/.test(cleanTable) ? `Meja ${cleanTable}` : cleanTable;
 };

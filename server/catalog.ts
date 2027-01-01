@@ -83,7 +83,7 @@ export async function publicMenu(db: Firestore, outlet: Row) {
       ...pick(store ?? {}, SETTINGS), outlet_id: outlet.id, outlet_name: outlet.name, address: outlet.address || store?.address || '', phone: outlet.phone || store?.phone || '',
       tables: outletTables(outlet, store), delivery_mode: outlet.delivery_mode ?? 'diantar', enable_split_bill: outlet.split_bill_enabled !== false,
       enable_kitchen: outlet.kitchen_enabled === true, self_order_theme: outlet.self_order_theme ?? 'standar',
-      self_order_open: outlet.self_order_open !== false,
+      self_order_open: outlet.self_order_open !== false, service_mode: outlet.service_mode ?? 'meja', latitude: outlet.latitude ?? null, longitude: outlet.longitude ?? null,
       ...Object.fromEntries(Object.entries(store ?? {}).filter(([k]) => k.startsWith('receipt_'))),
     },
     products: menu,
