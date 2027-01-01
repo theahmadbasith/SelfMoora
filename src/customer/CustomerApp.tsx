@@ -583,11 +583,8 @@ export default function CustomerApp() {
           cukup untuk semuanya. */}
       <Suspense fallback={<PageSkeleton view={viewState} />}>
 
-      {/* 
-        PERUBAHAN DESKTOP RESPONSIVE:
-        Dikembalikan ke max-w-[1920px] agar full layar di desktop.
-      */}
-      <div className={`w-full max-w-[1920px] mx-auto bg-white dark:bg-slate-950 flex-1 relative flex flex-col md:border-x border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none overflow-hidden transition-all ${isDarkMode ? 'dark customer-theme' : 'customer-theme'}`}>
+      {/* Di layar lebar, hanya beranda dan menu yang melebar. */}
+      <div className={`w-full ${['landing', 'menu', 'splash'].includes(viewState) ? 'max-w-[1920px]' : 'max-w-2xl'} mx-auto bg-white dark:bg-slate-950 flex-1 relative flex flex-col md:border-x border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none overflow-hidden transition-all ${isDarkMode ? 'dark customer-theme' : 'customer-theme'}`}>
 
         <GlobalReadyAlert storeSettings={storeSettings} />
 

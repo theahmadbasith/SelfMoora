@@ -130,7 +130,7 @@ const ProductCard = React.memo(({ item, onSelect, onAddToCart, cartItemData, upd
           )}
         </div>
 
-        <div className="flex justify-between items-end mt-auto gap-2">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
           <p className="font-extrabold text-blue-600 dark:text-blue-400 text-sm sm:text-[15px] tracking-tight">
             {FORMAT_IDR(item.price)}
           </p>
@@ -138,11 +138,11 @@ const ProductCard = React.memo(({ item, onSelect, onAddToCart, cartItemData, upd
           {/* Kontrol Kuantitas */}
           {!isOutOfStock && (
             qty > 0 && !(item.variants && item.variants.length > 0) ? (
-              <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 bg-blue-50 dark:bg-blue-900/20 rounded-full p-0.5 border border-blue-100 dark:border-blue-800/50">
+              <div className="ml-auto flex flex-shrink-0 items-center gap-1.5 sm:gap-2 bg-blue-50 dark:bg-blue-900/20 rounded-full p-0.5 border border-blue-100 dark:border-blue-800/50">
                 <button
                   type="button"
                   onClick={handleMinusClick}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 active:scale-90 shadow-sm transition-all border border-slate-100 dark:border-slate-700"
+                  className="size-9 rounded-full flex items-center justify-center bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 active:scale-90 shadow-sm transition-all border border-slate-100 dark:border-slate-700"
                   aria-label={`Kurangi ${item.name}`}
                 >
                   <Minus size={14} strokeWidth={2.5} />
@@ -153,7 +153,7 @@ const ProductCard = React.memo(({ item, onSelect, onAddToCart, cartItemData, upd
                 <button
                   type="button"
                   onClick={handlePlusClick}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center bg-blue-600 text-white active:scale-90 hover:bg-blue-700 shadow-sm transition-all"
+                  className="size-9 rounded-full flex items-center justify-center bg-blue-600 text-white active:scale-90 hover:bg-blue-700 shadow-sm transition-all"
                   aria-label={`Tambah ${item.name}`}
                 >
                   <Plus size={14} strokeWidth={2.5} />

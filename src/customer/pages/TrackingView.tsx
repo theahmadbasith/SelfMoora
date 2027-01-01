@@ -257,7 +257,7 @@ export default function TrackingView({
                       : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
                   }`}
                 >
-                  Order #{tx.receipt_number?.split('-').pop() || (idx + 1)}
+                  Antrian {tx.queue_number ?? idx + 1}
                 </button>
               );
             })}

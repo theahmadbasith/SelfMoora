@@ -268,7 +268,7 @@ export default function HistoryView({ setView, customerName, storeSettings }: Hi
                           <p className="text-[10px] sm:text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-0.5 sm:mb-1">
                             Tempat
                           </p>
-                          <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate max-w-[80px] sm:max-w-[120px]">
+                          <p className="font-bold text-sm sm:text-base text-slate-900 dark:text-white max-w-[9rem]">
                             {placeText(tx.table_number)}
                           </p>
                         </div>
