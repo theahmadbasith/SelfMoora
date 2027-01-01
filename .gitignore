@@ -1,0 +1,28 @@
+# Dependencies
+node_modules
+vendor
+
+# Build output
+dist
+build
+coverage
+
+# Environment / secrets
+.env
+.env.*
+*.env
+!.env.example
+
+# Generated artifacts — tidak boleh di-commit
+lint-results.json
+vercel-bundle.js
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+*.swp
+.secrets
+*.jks
+.vercel
+*.log
+*.tsbuildinfo

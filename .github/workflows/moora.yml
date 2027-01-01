@@ -1,0 +1,48 @@
+name: Moora Self Order
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: self-order-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  periksa:
+    name: ${{ matrix.perintah }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        perintah: [typecheck, lint, test, build]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run ${{ matrix.perintah }}
+      - name: Kunci rahasia tidak ikut ke bundel
+        if: matrix.perintah == 'build'
+        run: |
+          if grep -rlE 'Mid-server-|PRIVATE KEY-----|private_key_id|fonnte' dist; then echo "::error::Ada kunci atau layanan server di bundel"; exit 1; fi
+
+  server:
+    name: Server pesanan
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - run: npm ci
+      - uses: actions/cache@v4
+        with: { path: ~/.cache/firebase/emulators, key: emulator-firebase-15 }
+      - run: npm run test:server

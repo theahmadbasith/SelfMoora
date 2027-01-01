@@ -1,0 +1,33 @@
+{
+  "name": "Moora Self Order",
+  "short_name": "Moora",
+  "description": "Self-order menu digital untuk pelanggan - Pesan makanan dan minuman langsung dari meja.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#3B82F6",
+  "orientation": "portrait",
+  "lang": "id",
+  "scope": "/",
+  "categories": [
+    "food",
+    "shopping"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

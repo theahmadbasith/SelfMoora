@@ -1,0 +1,41 @@
+# Moora Self Order
+
+Web pemesanan untuk pelanggan Moora. Pelanggan memindai QR di meja, memilih menu outlet tersebut, membayar, lalu memantau pesanannya. Pesanan langsung masuk ke kasir dan dapur di [Moora POS](https://github.com/ngabbass/Moora).
+
+## Cara kerja
+
+- Alamat QR: `https://self-moora.vercel.app/?outlet=<id outlet>&table=<Area - Meja>`. QR dicetak dari Moora POS, menu **Self Order > Meja & QR**.
+- Web hanya melayani outlet yang self ordernya diaktifkan admin. Menu, harga, stok, meja, banner, dan tema mengikuti pengaturan outlet itu.
+- Browser pelanggan tidak membaca database secara langsung, kecuali dokumen status pesanannya sendiri. Semua lewat fungsi di `api/`.
+- Harga, diskon, pajak, dan stok dihitung ulang di server. Status lunas hanya berasal dari Midtrans, bukan dari browser.
+
+| Folder | Isi |
+| --- | --- |
+| `api/` | Titik masuk fungsi Vercel |
+| `server/` | Katalog, pesanan, pembayaran, kabar siap |
+| `shared/` | Rumus harga untuk layar dan server |
+| `src/data/` | Pengambilan dan penyimpanan data di layar |
+| `src/customer/` | Halaman pelanggan |
+| `tests/` | Tes rumus harga dan tes server dengan emulator Firestore |
+
+## Memasang di Vercel
+
+1. Hubungkan repo ini ke proyek Vercel.
+2. Isi environment variable sesuai `.env.example`. Variabel tanpa awalan `VITE_` adalah rahasia server. Jangan pernah menambahkan awalan itu pada kunci rahasia, karena isinya akan terbuka di browser.
+3. Di Moora POS, isi alamat web ini di **Self Order > Pengaturan**.
+
+Alamat pemberitahuan Midtrans dikirim otomatis pada tiap pembayaran (`/api/midtrans`).
+
+## Pengembangan
+
+```bash
+npm ci
+npm run dev          # web dan fungsi api di http://localhost:8080
+npm run typecheck
+npm run lint
+npm test             # rumus harga
+npm run test:server  # butuh Java 21, memakai emulator Firestore
+npm run build
+```
+
+`npm run dev` memakai database dari `.env`. Untuk mencoba tanpa menyentuh data asli, jalankan emulator dan isi `FIRESTORE_EMULATOR_HOST`.
