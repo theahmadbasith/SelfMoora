@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { FieldValue, type DocumentData, type Firestore } from 'firebase-admin/firestore';
 import { ApiError } from './http.js';
 import { cancelOrder, recordPayment } from './orders.js';
+import { tellNewOrder } from './push.js';
 
 const HOLD_MINUTES = 35;
 
@@ -72,7 +73,10 @@ export async function syncPayments(db: Firestore, id: string): Promise<{ order: 
     if (s.transaction_status === 'pending') waiting = true;
     if (!settled(s) || s.order_id !== a.ref || Math.round(Number(s.gross_amount)) !== a.amount) continue;
     const label = LABEL[s.payment_type] ?? 'Online';
+    const before = order.status;
     order = await recordPayment(db, id, { ref: a.ref, split: a.split, amount: a.amount, method: a.split ? `${label} (Split ${a.split})` : label });
+    // Pesanan online baru dikabarkan ke kasir setelah uangnya benar-benar masuk.
+    if (before === 'belum lunas' && order.status === 'lunas' && order.payment_channel === 'online') await tellNewOrder(db, { ...order, id });
   }
   // Pesanan online yang ditinggal dilepas supaya stoknya bisa dijual lagi.
   const age = (Date.now() - Date.parse(order.date)) / 60_000;

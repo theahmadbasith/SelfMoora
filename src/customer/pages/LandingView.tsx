@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
-import { ArrowRight, Image as ImageIcon, MapPin, Moon, Navigation, Plus, Store, Sun } from 'lucide-react';
+import { ArrowRight, MapPin, Moon, Navigation, Plus, Store, Sun } from 'lucide-react';
 import { toast } from 'sonner';
+import type { Target } from '@/banner/model';
+import { safeLink } from '@/banner/text';
 import PromoCarousel from '@/components/PromoCarousel';
 import { useStore } from '@/data/store';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { cldThumb } from '@/lib/cld';
 import { FORMAT_IDR } from '@/lib/utils';
+import MenuPhoto from '../components/MenuPhoto';
 import { placeText } from '../../../shared/place';
 
 interface Props {
@@ -29,6 +32,15 @@ export default function LandingView({ setView, customerName, isDarkMode, setIsDa
   const sold = Object.keys(sales).length > 0;
   const favourites = useMemo(() => [...products].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || (sales[b.id] ?? 0) - (sales[a.id] ?? 0)).slice(0, 10), [products, sales]);
   const openMenu = (category: string) => { setSelectedCategory(category); setView('menu'); };
+  const openTarget = (target: Target) => {
+    const url = target.to === 'web' ? safeLink(target.url) : null;
+    if (url) { window.open(url, '_blank', 'noopener'); return; }
+    if (target.to === 'kategori') { openMenu(target.id); return; }
+    // Produk yang sudah tidak dijual di outlet ini membuka daftar menu.
+    const product = target.to === 'produk' ? products.find((item: any) => String(item.id) === target.id) : null;
+    if (product) setSelectedItem(product);
+    else setView('menu');
+  };
   const map = settings?.latitude != null && settings?.longitude != null ? `https://www.google.com/maps/dir/?api=1&destination=${settings.latitude},${settings.longitude}` : '';
 
   return (
@@ -46,7 +58,7 @@ export default function LandingView({ setView, customerName, isDarkMode, setIsDa
       <div className="mx-auto -mt-8 max-w-6xl space-y-7 px-6">
         <button type="button" onClick={() => setView('menu')} className="flex w-full items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-lg dark:border-slate-800 dark:bg-slate-900 md:max-w-md"><span className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400"><MapPin size={22} /></span><span className="flex-1"><span className="block font-bold text-slate-900 dark:text-white">{placeText(tableNumber)}</span><span className="text-sm text-slate-500 dark:text-slate-400">Mulai pesan</span></span><ArrowRight size={20} className="text-slate-500" /></button>
         {settings?.selfOrderOpen === false && <p role="status" className="rounded-2xl bg-amber-100 p-4 text-sm font-medium text-amber-950">Outlet sedang tidak menerima pesanan lewat web. Menunya tetap bisa dilihat.</p>}
-        <PromoCarousel banners={banners} onMenu={() => setView('menu')} />
+        <PromoCarousel banners={banners} onOpen={openTarget} />
 
         {categories.length > 0 && <section><h2 className={TITLE}>Kategori</h2>
           <div className="custom-scrollbar-hide -mx-6 flex gap-3 overflow-x-auto px-6 pb-2" style={{ scrollbarWidth: 'none' }}>
@@ -59,7 +71,7 @@ export default function LandingView({ setView, customerName, isDarkMode, setIsDa
             const add = () => { if (item.variants?.length) setSelectedItem(item); else { addToCart(item, 1, '', []); toast.success(`${item.name} ditambahkan.`); } };
             return (
               <li key={item.id} className={`relative w-40 shrink-0 snap-start rounded-2xl border border-slate-100 bg-white p-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:w-48 lg:w-auto ${empty ? 'opacity-60' : ''}`}>
-                <button type="button" disabled={empty} onClick={() => setSelectedItem(item)} className="block w-full text-left"><span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800">{item.photo ? <img src={cldThumb(item.photo)} alt="" loading="lazy" decoding="async" className="size-full object-cover" /> : <ImageIcon size={30} strokeWidth={1.5} />}</span><span className="mt-2.5 block truncate px-0.5 text-sm font-bold text-slate-900 dark:text-white">{item.name}</span><span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-blue-600 dark:text-blue-400">{empty ? 'Habis' : FORMAT_IDR(item.price)}</span></button>
+                <button type="button" disabled={empty} onClick={() => setSelectedItem(item)} className="block w-full text-left"><span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800"><MenuPhoto item={item} className="size-full" /></span><span className="mt-2.5 block truncate px-0.5 text-sm font-bold text-slate-900 dark:text-white">{item.name}</span><span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-blue-600 dark:text-blue-400">{empty ? 'Habis' : FORMAT_IDR(item.price)}</span></button>
                 {!empty && <button type="button" aria-label={`Tambah ${item.name}`} onClick={add} className="absolute bottom-1.5 right-1.5 grid size-11 place-items-center"><span className="grid size-9 place-items-center rounded-full bg-blue-600 text-white"><Plus size={18} /></span></button>}
               </li>
             );

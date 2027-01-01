@@ -10,7 +10,6 @@ import { startSync, useStore } from '@/data/store';
 import OutletGate from './OutletGate';
 import { FORMAT_IDR, base64Decode, generateTableId } from '@/lib/utils';
 import { DINE_IN, TAKEAWAY, isQueue } from '../../shared/place';
-import { useThemeColor } from '@/hooks/use-theme-color';
 
 // Pages - Code-split
 //
@@ -36,48 +35,13 @@ const CustomerInfoModal = lazy(() => import('./components/CustomerInfoModal'));
 // Notifikasi "order siap" berjalan terus lintas halaman, jadi tetap eager.
 import GlobalReadyAlert from './components/GlobalReadyAlert';
 
-// Loading fallback component
-const PageSkeleton = ({ view }: { view?: string }) => {
-  if (view === 'others') {
-    return (
-      <div className="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 pb-[120px] overflow-y-auto animate-pulse">
-        {/* Profile Card Header Skeleton */}
-        <div className="px-4 pt-6 pb-2">
-          <div className="bg-slate-200 dark:bg-slate-900 rounded-[2rem] p-6 h-[142px] flex items-center gap-4 border border-slate-200/20 dark:border-slate-800/50">
-            <div className="w-16 h-16 bg-slate-300 dark:bg-slate-800 rounded-full shrink-0" />
-            <div className="space-y-3 flex-1">
-              <div className="h-6 w-36 bg-slate-300 dark:bg-slate-800 rounded-md" />
-              <div className="h-4 w-28 bg-slate-300 dark:bg-slate-800 rounded-md" />
-            </div>
-          </div>
-        </div>
-        
-        {/* Menu Items Skeleton */}
-        <div className="px-4 space-y-5 mt-4">
-          <div>
-            <div className="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded mb-3 ml-2" />
-            <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] p-4 h-32 border border-slate-100 dark:border-slate-800" />
-          </div>
-          <div>
-            <div className="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded mb-3 ml-2" />
-            <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] p-4 h-32 border border-slate-100 dark:border-slate-800" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-  
-  return (
-    <div className="flex-1 flex flex-col p-4 animate-pulse">
-      <div className="h-10 w-1/3 bg-slate-200 dark:bg-slate-800 rounded-lg mb-6"></div>
-      <div className="space-y-4">
-        <div className="h-24 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
-        <div className="h-24 w-full bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
-      </div>
-    </div>
-  );
-};
-
+/** Kerangka halaman selama berkasnya diunduh. */
+const PageSkeleton = () => (
+  <div role="status" aria-label="Memuat halaman" className="mx-auto w-full max-w-2xl flex-1 animate-pulse space-y-4 p-4">
+    <div className="h-12 w-2/3 rounded-2xl bg-slate-200 dark:bg-slate-800" />
+    {[1, 2, 3].map(index => <div key={index} className="h-32 rounded-3xl bg-slate-200 dark:bg-slate-800" />)}
+  </div>
+);
 
 // ==========================================
 // Tipe Data & Interfaces
@@ -106,13 +70,6 @@ export interface CartItem extends MenuItem {
   selectedVariants: Variant[];
 }
 
-export interface CartTotals {
-  subtotal: number;
-  tax: number;
-  service: number;
-  total: number;
-}
-
 // Format final data transaksi untuk dikirim antar page
 export interface FinalOrderData {
   transaction: {
@@ -125,10 +82,6 @@ export interface FinalOrderData {
 }
 
 export default function CustomerApp() {
-  useThemeColor();
-
-
-
   // Ambil view awal dari URL jika ada
   const getInitialView = (): string => {
     if (typeof window !== 'undefined') {
@@ -253,13 +206,7 @@ export default function CustomerApp() {
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedItem, setSelectedItemState] = useState<MenuItem | null>(null);
-  const [hidePhotoInSheet, setHidePhotoInSheet] = useState<boolean>(false);
-
-  const setSelectedItem = useCallback((item: MenuItem | null, hidePhoto = false) => {
-    setSelectedItemState(item);
-    setHidePhotoInSheet(hidePhoto);
-  }, []);
+  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null);
 
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
@@ -549,17 +496,7 @@ export default function CustomerApp() {
     });
   };
 
-  const cartTotal: CartTotals = useMemo(() => {
-    const subtotal = cart.reduce((sum: number, item: CartItem) => {
-      const itemPrice = item.price;
-      const variantsPrice = item.selectedVariants?.reduce((a: number, b: Variant) => a + b.price, 0) || 0;
-      return sum + ((itemPrice + variantsPrice) * item.qty);
-    }, 0);
-    // No pajak & service default (Hanya potongan MDR Midtrans saat checkout)
-    const tax = 0;
-    const service = 0;
-    return { subtotal, tax, service, total: subtotal + tax + service };
-  }, [cart]);
+  const subtotal = cart.reduce((sum, item) => sum + (item.price + (item.selectedVariants ?? []).reduce((extra, variant) => extra + variant.price, 0)) * item.qty, 0);
 
   // ==========================================
   // Render
@@ -571,12 +508,12 @@ export default function CustomerApp() {
     <div className={`min-h-[100dvh] font-sans flex flex-col transition-colors duration-300 bg-slate-50 dark:bg-slate-950`}>
       {/* Halaman & komponen di bawah ini lazy-loaded; satu Suspense di sini
           cukup untuk semuanya. */}
-      <Suspense fallback={<PageSkeleton view={viewState} />}>
+      <Suspense fallback={<PageSkeleton />}>
 
       {/* Di layar lebar, hanya beranda dan menu yang melebar. */}
-      <div className={`w-full ${['landing', 'menu', 'splash'].includes(viewState) ? 'max-w-[1920px]' : 'max-w-2xl'} mx-auto bg-white dark:bg-slate-950 flex-1 relative flex flex-col md:border-x border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none overflow-hidden transition-all ${isDarkMode ? 'dark customer-theme' : 'customer-theme'}`}>
+      <div className={`app-shell w-full ${['landing', 'menu', 'splash'].includes(viewState) ? 'max-w-[1920px]' : 'max-w-2xl'} mx-auto bg-white dark:bg-slate-950 flex-1 relative flex flex-col md:border-x border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none overflow-hidden transition-all`}>
 
-        <GlobalReadyAlert storeSettings={storeSettings} />
+        <GlobalReadyAlert />
 
         {viewState === 'landing' && (
           <LandingView
@@ -610,7 +547,6 @@ export default function CustomerApp() {
             setView={setView} 
             cart={cart as any} 
             updateCartQty={updateCartQty} 
-            totals={cartTotal} 
             setCart={setCart as any} 
             appliedVoucher={appliedVoucher} 
             setAppliedVoucher={setAppliedVoucher}
@@ -625,17 +561,16 @@ export default function CustomerApp() {
             setSplitConfig={setSplitConfig}
           />
         )}
-        {viewState === 'tracking' && <TrackingView setView={setView} finalOrderData={finalOrderData as any} storeSettings={storeSettings as any} customerName={customerName} />}
-        {viewState === 'others' && <OthersView setView={setView} storeSettings={storeSettings as any} tableNumber={tableNumber} customerName={customerName} setCustomerName={setCustomerName} />}
-        {viewState === 'history' && <HistoryView setView={setView} customerName={customerName} storeSettings={storeSettings as any} />}
-        {viewState === 'success' && <SuccessView setView={setView} finalOrderData={finalOrderData as any} />}
-        {viewState === 'split' && <SplitView setView={setView} cart={cart as any} totals={cartTotal} customerPhone={askPhone === 'tidak' ? '' : customerPhone} customerName={customerName} appliedVoucher={appliedVoucher} setFinalOrderData={setFinalOrderData as any} setCart={setCart as any} tableNumber={tableNumber} splitConfig={splitConfig} setSplitConfig={setSplitConfig} />}
+        {viewState === 'tracking' && <TrackingView setView={setView} focusId={finalOrderData?.transaction?.id as string | undefined} />}
+        {viewState === 'others' && <OthersView setView={setView} isDarkMode={isDarkMode} setIsDarkMode={setIsDarkMode} tableNumber={tableNumber} customerName={customerName} setCustomerName={setCustomerName} />}
+        {viewState === 'history' && <HistoryView setView={setView} customerName={customerName} />}
+        {viewState === 'success' && <SuccessView setView={setView} orderId={finalOrderData?.transaction?.id as string | undefined} created={finalOrderData?.transaction} />}
+        {viewState === 'split' && <SplitView setView={setView} cart={cart as any} customerPhone={askPhone === 'tidak' ? '' : customerPhone} customerName={customerName} appliedVoucher={appliedVoucher} setFinalOrderData={setFinalOrderData as any} setCart={setCart as any} tableNumber={tableNumber} splitConfig={splitConfig} setSplitConfig={setSplitConfig} />}
 
         {/* Modal / Sheet Component */}
         {selectedItem && (
           <MenuDetailSheet
             item={selectedItem}
-            hideImage={hidePhotoInSheet}
             onClose={() => setSelectedItem(null)}
             onAdd={addToCart}
             onDirectBuy={directBuy}
@@ -648,32 +583,12 @@ export default function CustomerApp() {
         {['menu', 'tracking', 'others', 'landing'].includes(viewState) && tableNumber && (
           <>
             {cart.length > 0 && viewState !== 'tracking' && viewState !== 'landing' && viewState !== 'others' && (
-              <div className="fixed bottom-[88px] left-0 right-0 z-40 px-4 md:px-8 pointer-events-none flex justify-center animate-in slide-in-from-bottom-8 fade-in duration-300">
-                {/* Pembungkus Cart Floating dengan lebar maksimal terkontrol agar tidak terlalu panjang di Desktop */}
-                <div className="w-full max-w-md md:max-w-xl pointer-events-auto px-2">
-                  <button
-                    onClick={() => setView('checkout')}
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white p-3.5 px-5 rounded-[1.5rem] flex items-center justify-between active:scale-[0.98] transition-all border border-blue-500/50"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      <div className="relative">
-                        <div className="bg-white/20 p-2.5 rounded-full backdrop-blur-md">
-                          <ShoppingBag size={20} strokeWidth={2} />
-                        </div>
-                        <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] min-w-[22px] h-[22px] px-1 flex items-center justify-center rounded-full font-black border-2 border-blue-600 shadow-sm">
-                          {cart.reduce((a: number, b: CartItem) => a + b.qty, 0)}
-                        </span>
-                      </div>
-                      <div className="text-left">
-                        <p className="text-[10px] font-semibold text-blue-200 uppercase tracking-wider mb-0.5">Total pesanan</p>
-                        <p className="font-extrabold text-base leading-none">{FORMAT_IDR(cartTotal.total)}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm font-bold bg-white/10 px-3 py-2 rounded-xl hover:bg-white/20 transition-colors">
-                      Checkout <ChevronRight size={18} strokeWidth={2.5} />
-                    </div>
-                  </button>
-                </div>
+              <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 px-4 duration-300 animate-in fade-in slide-in-from-bottom-6 md:bottom-24">
+                <button type="button" onClick={() => setView('checkout')} className="pointer-events-auto mx-auto flex h-16 w-full max-w-lg items-center gap-3.5 rounded-3xl bg-primary px-4 text-white shadow-[0_12px_30px_-10px_hsl(var(--primary)/0.7)] active:scale-[0.99]">
+                  <span className="relative grid size-11 shrink-0 place-items-center rounded-2xl bg-white/20"><ShoppingBag size={21} /><span className="absolute -right-1.5 -top-1.5 grid h-6 min-w-6 place-items-center rounded-full bg-white px-1.5 text-[13px] font-bold text-primary">{cart.reduce((sum, item) => sum + item.qty, 0)}</span></span>
+                  <b className="flex-1 text-left text-lg tabular-nums">{FORMAT_IDR(subtotal)}</b>
+                  <span className="flex items-center gap-1 font-bold">Checkout<ChevronRight size={20} /></span>
+                </button>
               </div>
             )}
 

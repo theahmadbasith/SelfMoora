@@ -38,19 +38,24 @@ export function outletMenu(products: Row[], settings: Row[], outlet: Row): Row[]
 }
 
 const PRODUCT = ['id', 'name', 'sku', 'category_id', 'price', 'stock', 'track_stock', 'unit', 'photo', 'variants', 'description', 'order'];
-const SETTINGS = ['id', 'store_name', 'logo', 'theme_color', 'enable_tax', 'tax_percentage'];
+const SETTINGS = ['id', 'store_name', 'logo', 'instagram', 'theme_color', 'enable_tax', 'tax_percentage'];
 const METHOD = ['id', 'name', 'category', 'provider', 'is_default', 'is_active', 'sort_order', 'qris_string', 'account_name', 'account_number', 'bank_name', 'icon_name'];
-const VOUCHER = ['id', 'code', 'type', 'value', 'is_active', 'description', 'desc', 'applicable_product_ids', 'valid_until', 'show_in_customer_app'];
+const VOUCHER = ['id', 'code', 'type', 'value', 'is_active', 'description', 'desc', 'applicable_product_ids', 'valid_from', 'valid_until', 'show_in_customer_app', 'title', 'photo', 'color', 'min_spend', 'max_discount'];
 /** Hanya kolom yang disebut yang keluar, jadi HPP dan kolom baru tidak pernah ikut terbuka. */
 export const pick = (row: DocumentData, keys: string[]) => Object.fromEntries(keys.filter(k => row[k] !== undefined).map(k => [k, row[k]]));
 
-function endOf(v: DocumentData): Date | null {
-  const raw = v.valid_until?.toDate?.() ?? v.valid_until;
+function dateOf(value: any): Date | null {
+  const raw = value?.toDate?.() ?? value;
   const date = raw ? new Date(raw) : null;
   return date && !Number.isNaN(date.getTime()) ? date : null;
 }
-export const voucherActive = (v: DocumentData, now = Date.now()) => v.is_active !== false && (endOf(v)?.getTime() ?? Infinity) >= now;
-export const publicVoucher = (v: DocumentData) => ({ ...pick(v, VOUCHER), valid_until: endOf(v)?.toISOString() ?? null });
+export const voucherActive = (v: DocumentData, now = Date.now()) =>
+  v.is_active !== false && (dateOf(v.valid_from)?.getTime() ?? 0) <= now && (dateOf(v.valid_until)?.getTime() ?? Infinity) >= now;
+const jakartaDay = (now: number): string => new Date(now + 7 * 3_600_000).toISOString().slice(0, 10);
+/** Jadwal banner memakai tanggal Jakarta, hari pertama dan terakhir ikut tampil. */
+export const bannerShown = (b: DocumentData, now = Date.now()) =>
+  b.is_active !== false && (!b.starts_at || b.starts_at <= jakartaDay(now)) && (!b.ends_at || b.ends_at >= jakartaDay(now));
+export const publicVoucher = (v: DocumentData) => ({ ...pick(v, VOUCHER), valid_from: dateOf(v.valid_from)?.toISOString() ?? null, valid_until: dateOf(v.valid_until)?.toISOString() ?? null });
 
 export async function methodsFor(db: Firestore, outlet: Row): Promise<Row[]> {
   return rows(await db.collection('payment_methods').get())
@@ -89,7 +94,7 @@ export async function publicMenu(db: Firestore, outlet: Row) {
     },
     products: menu,
     categories: categories.filter(c => used.has(c.id)).map(c => pick(c, ['id', 'name', 'icon', 'color', 'order', 'needs_kitchen'])),
-    banners: banners.filter(b => b.is_active !== false && (!b.outlet_id || b.outlet_id === outlet.id)),
+    banners: banners.filter(b => bannerShown(b) && (!b.outlet_id || b.outlet_id === outlet.id)),
     // Kode yang dibagikan khusus tidak ikut tampil; pelanggan tetap bisa mengetiknya.
     vouchers: vouchers.filter(v => voucherActive(v) && v.show_in_customer_app === true).map(publicVoucher),
     methods: methods.map(m => pick(m, METHOD)),

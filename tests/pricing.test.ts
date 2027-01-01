@@ -11,6 +11,12 @@ describe('harga pesanan', () => {
   it('menghitung pajak dari harga setelah diskon', () => {
     expect(orderTotals(lines, { type: 'nominal', value: 10_000 }, { enableTax: true, taxPercentage: 10 })).toEqual({ subtotal: 30_000, discount: 10_000, tax: 2_000, adminFee: 0, total: 22_000 });
   });
+  it('voucher mengikuti belanja minimal dan batas potongan', () => {
+    const total = lines.reduce((n, l) => n + (l.price + l.variants) * l.quantity, 0);
+    expect(voucherDiscount(lines, { type: 'percentage', value: 50, minSpend: total + 1 })).toBe(0);
+    expect(voucherDiscount(lines, { type: 'percentage', value: 50, minSpend: total, maxDiscount: 500 })).toBe(500);
+    expect(voucherDiscount(lines, { type: 'nominal', value: 700, maxDiscount: 500 })).toBe(700);
+  });
   it('voucher hanya untuk produk yang ditentukan', () => expect(voucherDiscount(lines, { type: 'percentage', value: 50, applicableProductIds: ['b'] })).toBe(3_000));
   it('diskon tidak pernah melebihi harga', () => {
     expect(orderTotals(lines, { type: 'nominal', value: 999_999 }).total).toBe(0);

@@ -41,7 +41,8 @@ const mirror = (tx: Transaction, db: Firestore, o: DocumentData) => tx.set(db.do
   outlet_id: o.outlet_id, status: o.status, kitchen_status: o.kitchen_status ?? null, updated_at: FieldValue.serverTimestamp(),
 });
 
-export async function createOrder(db: Firestore, body: any) {
+/** `onCreated` hanya dipanggil untuk pesanan yang benar-benar baru, bukan kiriman ulang. */
+export async function createOrder(db: Firestore, body: any, onCreated?: (order: DocumentData) => Promise<unknown>) {
   const id = orderId(body?.id);
   const wanted = readItems(body.items);
   const outlet = await servingOutlet(db, docId(body.outletId, 'Outlet tidak valid.'));
@@ -72,10 +73,12 @@ export async function createOrder(db: Firestore, body: any) {
   const usesOutletStock = !anyMenu.empty;
   const skip = new Set(categories.docs.filter(d => d.get('needs_kitchen') === false).map(d => d.id));
 
-  return db.runTransaction(async tx => {
+  let created = false;
+  const saved = await db.runTransaction(async (tx): Promise<DocumentData> => {
     const ref = db.doc(`transactions/${id}`);
     const existing = await tx.get(ref);
     // Pengiriman ulang karena sinyal putus mengembalikan pesanan yang sama.
+    created = !existing.exists;
     if (existing.exists) return { ...existing.data()!, id };
     const now = new Date();
     const date = JAKARTA.format(now);
@@ -108,7 +111,7 @@ export async function createOrder(db: Firestore, body: any) {
     }
 
     const lines: PriceLine[] = items.map(i => ({ productId: i.product_id, quantity: i.quantity, price: i.price, variants: i.subtotal / i.quantity - i.price }));
-    const rule = voucher ? { type: voucher.type, value: Number(voucher.value), applicableProductIds: voucher.applicable_product_ids } : null;
+    const rule = voucher ? { type: voucher.type, value: Number(voucher.value), applicableProductIds: voucher.applicable_product_ids, minSpend: voucher.min_spend, maxDiscount: voucher.max_discount } : null;
     const sum = orderTotals(lines, rule, { enableTax: store?.enable_tax === true, taxPercentage: store?.tax_percentage }, method as Method | null);
     if (Number.isFinite(Number(body.expectedTotal)) && Math.abs(Number(body.expectedTotal) - sum.total) > 1) throw new ApiError(409, 'Harga baru saja berubah. Periksa lagi keranjang Anda.');
     const split = splitting ? splitAmounts(sum.total, body.split.map((s: any) => s?.amount)) : null;
@@ -128,7 +131,7 @@ export async function createOrder(db: Firestore, body: any) {
       payment_method_id: method?.id ?? 'split', payment_method_name: label, payment_channel: channel, payment_amount: 0, payments: [], change: 0,
       split: split ? split.map((amount, i) => ({ amount, method: body.split[i]?.method === 'tunai' ? 'tunai' : 'qris' })) : null,
       status: 'belum lunas', kitchen_status: 'pending', needs_kitchen: items.some(i => !skip.has(String(menu.get(i.product_id)!.category_id))),
-      customer_name: name, whatsapp: phone ? phoneKey(phone) : null, table_number: table, remarks: `Self order, ${label}`, cashier_name: 'Self Order', cashier_id: null,
+      customer_name: name, whatsapp: phone ? phoneKey(phone) : null, table_number: table, remarks: null, cashier_name: 'Self Order', cashier_id: null,
       opened_at: now.toISOString(), closed_at: null, items, updated_at: FieldValue.serverTimestamp(),
     };
     tx.create(ref, order);
@@ -137,6 +140,8 @@ export async function createOrder(db: Firestore, body: any) {
     for (const [productId, quantity] of need) tx.update(db.doc(usesOutletStock ? `outlet_products/${outlet.id}_${productId}` : `products/${productId}`), { stock: FieldValue.increment(-quantity) });
     return order;
   });
+  if (created) await onCreated?.(saved);
+  return saved;
 }
 
 export interface Payment { ref: string; split: number; amount: number; method: string }

@@ -1,6 +1,7 @@
 import { database } from '../server/firebase.js';
 import { api, ApiError, orderId } from '../server/http.js';
 import { syncPayments } from '../server/midtrans.js';
+import { tellNewOrder } from '../server/push.js';
 import { cancelOrder, createOrder, publicOrder } from '../server/orders.js';
 
 /** ID pesanan adalah UUID acak yang hanya diketahui pemesannya. */
@@ -16,7 +17,10 @@ export default api({
   POST: async req => {
     const db = database();
     const { action } = req.body ?? {};
-    if (action === 'create') return { order: publicOrder(await createOrder(db, req.body)) };
+    if (action === 'create') {
+      // Pesanan online dikabarkan setelah pembayarannya masuk; lihat server/midtrans.ts.
+      return { order: publicOrder(await createOrder(db, req.body, async order => { if (order.payment_channel !== 'online') await tellNewOrder(db, order); })) };
+    }
     const id = orderId(req.body?.id);
     if (action === 'cancel') {
       const { order, waiting } = await syncPayments(db, id);

@@ -18,7 +18,7 @@ const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listene
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 export const useStore = <T,>(select: (s: State) => T): T => useSyncExternalStore(subscribe, () => select(state));
 
-const camel = (v: any): any => {
+export const camel = (v: any): any => {
   if (Array.isArray(v)) return v.map(camel);
   if (!v || typeof v !== 'object') return v;
   return Object.fromEntries(Object.entries(v).map(([k, x]) => [k.replace(/_([a-z])/g, (_, l) => l.toUpperCase()), camel(x)]));

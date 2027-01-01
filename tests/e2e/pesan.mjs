@@ -104,7 +104,7 @@ try {
   await page.getByText('Bayar di kasir').first().waitFor();
   await shot('7-menunggu');
   await kasir({ status: 'lunas', kitchen_status: 'dimasak', payment_amount: 30800 });
-  await page.getByText('Sedang Dimasak').waitFor({ timeout: 10_000 });
+  await page.getByText('Sedang dimasak').first().waitFor({ timeout: 10_000 });
   await shot('8-dimasak');
   await kasir({ kitchen_status: 'siap' });
   await page.getByText('Pesanan siap!').waitFor({ timeout: 10_000 });

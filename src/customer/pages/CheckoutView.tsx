@@ -1,841 +1,197 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { ChevronLeft, QrCode, CreditCard, ArrowRight, Smartphone, LayoutGrid, User, Trash2, Plus, Minus, Share2, CheckCircle2, TicketPercent, Hash, ShoppingBag } from 'lucide-react';
-import { RpIcon } from '@/components/ui/RpIcon';
-import { FORMAT_IDR } from '@/lib/utils';
-import { placeText } from '../../../shared/place';
-import PlacePicker from '../components/PlacePicker';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, ChevronRight, Loader2, Trash2, UserRound, Users, WalletCards } from 'lucide-react';
 import { toast } from 'sonner';
-import { useDbQuery } from '@/hooks/db-hooks';
-import { findVoucher } from '@/data/api';
-import { placeOrder } from '@/data/store';
-import { isOnline, orderTotals, type PriceLine } from '../../../shared/pricing';
-import { cldThumb } from '@/lib/cld';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
-
-import SplitBillModal from '../components/SplitBillModal';
-import PaymentSelectorModal from '../components/PaymentSelectorModal';
-import PaymentModal from '../components/PaymentModal';
 import { MidtransPaymentModal } from '@/components/MidtransPaymentModal';
+import { BUTTON, ConfirmSheet } from '@/components/ui/sheet';
+import { placeOrder } from '@/data/store';
+import { useDbQuery, type StoreSettings, type Voucher } from '@/hooks/db-hooks';
+import { FORMAT_IDR } from '@/lib/utils';
+import { isOnline, orderTotals, type PriceLine } from '../../../shared/pricing';
+import ManualPaySheet from '../checkout/ManualPaySheet';
+import MethodSheet from '../checkout/MethodSheet';
+import OrderLines, { type CartLine } from '../checkout/OrderLines';
+import PriceSummary from '../checkout/PriceSummary';
+import SplitSheet, { type SplitConfig } from '../checkout/SplitSheet';
+import VoucherPanel from '../checkout/VoucherPanel';
+import { LIST, ListRow, PageHeader, Panel } from '../components/Panel';
+import PlacePicker from '../components/PlacePicker';
+import { proofMessage } from '../order-status';
+import { howItWorks, PaymentLogo, type PaymentMethod } from '../payment-logo';
 
-// ============================================================================
-// TIPE DATA & INTERFACES (Strict Typing)
-// ============================================================================
+const CASH: PaymentMethod = { id: 'tunai', name: 'Bayar di kasir', category: 'tunai', provider: 'manual' };
+type Dialog = 'kosongkan' | 'metode' | 'patungan' | 'transfer' | null;
 
-export interface SelectedVariant {
-  optionName: string;
-  price: number;
-  [key: string]: any;
-}
-
-export interface CartItem {
-  id: number | string;
-  cartId?: string | number;
-  name: string;
-  qty: number;
-  price: number;
-  hpp?: number;
-  stock?: number;
-  categoryId?: number | string;
-  selectedVariants?: SelectedVariant[];
-  notes?: string;
-  photo?: string;
-  [key: string]: any;
-}
-
-export interface BillTotals {
-  subtotal: number;
-  tax: number;
-  service: number;
-  total: number;
-}
-
-export interface CheckoutViewProps {
+interface Props {
   setView: (view: string) => void;
-  totals: BillTotals;
-  cart: CartItem[];
-  customerName?: string | null;
-  customerPhone?: string;
+  cart: CartLine[];
+  setCart: (cart: CartLine[]) => void;
+  updateCartQty: (cartId: string | number, delta: number) => void;
+  customerName: string;
+  customerPhone: string;
   onEditCustomer: () => void;
-  setFinalOrderData: (data: any) => void;
-  setCart: React.Dispatch<React.SetStateAction<CartItem[]>> | ((cart: CartItem[]) => void);
-  tableNumber?: string | number;
-  setTableNumber: (val: string) => void;
+  tableNumber: string;
+  setTableNumber: (place: string) => void;
   places: string[];
-  appliedVoucher?: any;
-  setAppliedVoucher?: (v: any) => void;
-  splitConfig?: any;
-  setSplitConfig?: (v: any) => void;
-  updateCartQty?: (cartId: string | number, delta: number) => void;
+  appliedVoucher: Voucher | null;
+  setAppliedVoucher: (voucher: Voucher | null) => void;
+  splitConfig: SplitConfig | null;
+  setSplitConfig: (config: SplitConfig | null) => void;
+  setFinalOrderData: (data: { transaction: any; items: any[]; paymentMethodName: string }) => void;
 }
 
-// ============================================================================
-// HELPER FUNCTIONS PENGELOLAAN UI & ICON
-// ============================================================================
-
-export const getCategoryIcon = (category: string) => {
-  switch (category?.toLowerCase()) {
-    case 'tunai': return RpIcon;
-    case 'qris': return QrCode;
-    case 'e-wallet': return Smartphone;
-    case 'transfer': return CreditCard;
-    default: return LayoutGrid;
-  }
-};
-
-export const getPaymentLogoSrc = (pm: any): string | null => {
-  if (!pm) return null;
-  const name = (pm.name || '').toLowerCase();
-  const bank = (pm.bankName || '').toLowerCase();
-  const category = (pm.category || '').toLowerCase();
-  const key = bank || name;
-
-  if (category === 'qris' || key.includes('qris')) return '/ico/qris.svg';
-  if (key.includes('bca')) return '/ico/bca.svg';
-  if (key.includes('bni')) return '/ico/bni.svg';
-  if (key.includes('bri')) return '/ico/bri.svg';
-  if (key.includes('mandiri')) return '/ico/mandiri.svg';
-  if (key.includes('seabank') || key.includes('sea bank')) return '/ico/seabank.svg';
-  if (key.includes('gopay') || key.includes('go pay')) return '/ico/gopay.svg';
-  if (key.includes('ovo')) return '/ico/ovo.svg';
-  if (key.includes('dana')) return '/ico/dana.svg';
-  if (key.includes('shopeepay') || key.includes('shopee')) return '/ico/shopeepay.svg';
-  if (key.includes('linkaja') || key.includes('link aja')) return '/ico/linkaja.svg';
-  if (pm.provider === 'midtrans' && !['transfer', 'e-wallet', 'ewallet', 'tunai'].includes(category)) return '/ico/midtrans.svg';
-  if (category === 'lainnya' || key.includes('lain')) return '/ico/lainnya.svg';
-  if (category === 'transfer' || key.includes('transfer')) return '/ico/transfer.svg';
-  if (category === 'ewallet' || key.includes('e-wallet') || key.includes('ewallet')) return '/ico/ewallet.svg';
-  if (category === 'tunai' || key.includes('tunai') || key.includes('cash')) return '/ico/tunai.svg';
-
-  return null;
-};
-
-// ============================================================================
-// MEMOIZED SUB-COMPONENTS (OPTIMASI PERFORMA & UI)
-// ============================================================================
-
-const SectionSpacer = React.memo(() => (
-  <div className="h-2 w-full bg-slate-100 dark:bg-black/40 border-y border-slate-200/50 dark:border-white/5" />
-));
-SectionSpacer.displayName = 'SectionSpacer';
-
-export const PaymentLogoBlock = React.memo(({ src, alt, IconComponent, isSelected, small }: { src: string | null, alt: string, IconComponent: any, isSelected?: boolean, small?: boolean }) => {
-  const sizeClass = small ? "w-6 h-6 rounded-md p-0.5" : "w-12 h-12 rounded-xl p-0.5";
-  return (
-    <div className={`${sizeClass} flex items-center justify-center shrink-0 bg-white border border-slate-200 shadow-sm overflow-hidden`}>
-      {src ? (
-        <img src={src} alt={alt} loading="lazy" className="w-full h-full object-contain" />
-      ) : (
-        <IconComponent size={small ? 14 : 24} className={isSelected ? 'text-blue-600' : 'text-slate-500'} />
-      )}
-    </div>
-  );
-});
-PaymentLogoBlock.displayName = 'PaymentLogoBlock';
-
-const OrderInfoBlock = ({ customerName, onEdit, place, places, setPlace }: { customerName?: string | null; onEdit: () => void; place: string; places: string[]; setPlace: (place: string) => void }) => (
-  <div className="space-y-3 bg-white p-5 dark:bg-slate-900">
-    <p className="flex items-center justify-between gap-3 text-sm text-slate-500 dark:text-slate-400"><span className="min-w-0 truncate">Atas nama <b className="text-slate-900 dark:text-white">{customerName || 'Tamu'}</b></span><button type="button" onClick={onEdit} className="-my-2 min-h-11 px-2 font-bold text-blue-600 dark:text-blue-400">Ubah data</button></p>
-    <PlacePicker options={places} value={place} onChange={setPlace} />
-  </div>
-);
-
-const CartItemListBlock = React.memo(({ cart, updateCartQty, onAddMore }: { cart: CartItem[], updateCartQty?: (id: string | number, delta: number) => void, onAddMore: () => void }) => {
-  return (
-    <div className="bg-white dark:bg-slate-900 p-5">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2">
-          Daftar Pesanan
-        </h3>
-        <button 
-          onClick={onAddMore} 
-          className="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors flex items-center gap-1"
-        >
-          <Plus size={14} /> Tambah menu
-        </button>
-      </div>
-
-      <div className="space-y-4 mt-2">
-        {cart.map((item, index) => {
-          const variantTotal = item.selectedVariants?.reduce((s: number, a: SelectedVariant) => s + a.price, 0) || 0;
-          const itemTotal = (item.price + variantTotal) * item.qty;
-
-          return (
-            <div key={item.cartId || item.id} className="relative">
-              <div className="flex gap-4">
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 border border-slate-200/50 dark:border-slate-700/50 flex items-center justify-center">
-                  {item.photo ? (
-                    <img src={cldThumb(item.photo)} alt={item.name} decoding="async" loading="lazy" className="w-full h-full object-cover" />
-                  ) : (
-                    <LayoutGrid size={24} className="text-slate-300 dark:text-slate-600" />
-                  )}
-                </div>
-                
-                <div className="flex-1 flex flex-col justify-center min-w-0 py-0.5">
-                  <h4 className="font-bold text-sm text-slate-900 dark:text-white leading-tight mb-1 truncate">
-                    {item.name}
-                  </h4>
-                  
-                  {item.selectedVariants && item.selectedVariants.length > 0 && (
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 line-clamp-1 mb-1">
-                      {item.selectedVariants.map((a) => a.optionName).join(', ')}
-                    </p>
-                  )}
-                  
-                  {item.notes && (
-                    <div className="mt-1 mb-1.5 inline-flex">
-                      <p className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 truncate max-w-full">
-                        Note: {item.notes}
-                      </p>
-                    </div>
-                  )}
-
-                  <div className="flex items-center justify-between mt-auto pt-1">
-                    <span className="font-extrabold text-sm text-slate-900 dark:text-white">
-                      {FORMAT_IDR(itemTotal)}
-                    </span>
-                    
-                    {updateCartQty && (
-                      <div className="flex items-center bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm p-0.5">
-                        <button 
-                          onClick={() => updateCartQty(item.cartId || item.id, -1)} 
-                          className="w-6 h-6 rounded-md bg-white dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95 transition-transform border border-slate-100 dark:border-slate-600"
-                        >
-                          <Minus size={14} strokeWidth={2.5} />
-                        </button>
-                        <span className="text-xs font-bold w-7 text-center text-slate-900 dark:text-white select-none">
-                          {item.qty}
-                        </span>
-                        <button 
-                          onClick={() => updateCartQty(item.cartId || item.id, 1)} 
-                          className="w-6 h-6 rounded-md bg-blue-600 text-white flex items-center justify-center active:scale-95 transition-transform shadow-sm border border-blue-600"
-                        >
-                          <Plus size={14} strokeWidth={2.5} />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-              {index < cart.length - 1 && (
-                <div className="h-[1px] w-full bg-slate-100 dark:bg-slate-800/60 mt-4" />
-              )}
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-});
-CartItemListBlock.displayName = 'CartItemListBlock';
-
-// ============================================================================
-// MAIN COMPONENT EXPORT
-// ============================================================================
-
-export default function CheckoutView({ 
-  setView, 
-  cart, 
-  customerName, 
-  customerPhone,
-  onEditCustomer,
-  setFinalOrderData, 
-  setCart, 
-  tableNumber, 
-  places,
-  setTableNumber,
-  appliedVoucher, 
-  setAppliedVoucher, 
-  splitConfig, 
-  setSplitConfig, 
-  updateCartQty
-}: CheckoutViewProps) {
-  
-  // State UI Lokal
-  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
-  const [promoCode, setPromoCode] = useState<string>('');
-  const [promoError, setPromoError] = useState<string>('');
-
-  // State Pembayaran & Transaksi
-  const [selectedMethodId, setSelectedMethodId] = useState<string>('');
-  const [paymentModalOpen, setPaymentModalOpen] = useState<boolean>(false);
-  const [processing, setProcessing] = useState<boolean>(false);
-  const [paymentProcessOpen, setPaymentProcessOpen] = useState<boolean>(false);
-  const [payingOrder, setPayingOrder] = useState<any>(null);
+export default function CheckoutView({ setView, cart, setCart, updateCartQty, customerName, customerPhone, onEditCustomer, tableNumber, setTableNumber, places, appliedVoucher, setAppliedVoucher, splitConfig, setSplitConfig, setFinalOrderData }: Props) {
+  const [dialog, setDialog] = useState<Dialog>(null);
+  const [methodId, setMethodId] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [paying, setPaying] = useState<any>(null);
   const attemptId = useRef<string | null>(null);
-  const [qrisImageUrl, setQrisImageUrl] = useState<string>("");
 
-  // State Split Bill (Bagi Tagihan)
-  const [splitModalOpen, setSplitModalOpen] = useState<boolean>(false);
-  const [localNumPeople, setLocalNumPeople] = useState<number>(2);
-  const [isBagiRata, setIsBagiRata] = useState<boolean>(true);
-  const [customAmounts, setCustomAmounts] = useState<number[]>([0, 0]);
-  const [portionMethods, setPortionMethods] = useState<('qris' | 'tunai')[]>(['qris', 'qris', 'qris', 'qris']);
+  const saved = useDbQuery<PaymentMethod>('paymentMethods');
+  const vouchers = useDbQuery<Voucher>('vouchers');
+  const store = useDbQuery<StoreSettings & Record<string, any>>('storeSettings')[0];
+  const methods = useMemo(() => {
+    const active = saved.filter(method => method.isActive !== false).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    return active.length ? active : [CASH];
+  }, [saved]);
+  const method = methods.find(item => String(item.id) === methodId) ?? (methods.length === 1 ? methods[0] : null);
 
-  // Fetching Data Master
-  const dbPaymentMethods = useDbQuery<any>('paymentMethods') || [];
-  const vouchers = useDbQuery<any>('vouchers');
-  const storeSettingsList = useDbQuery<any>('storeSettings') || [];
-  const storeSettings = storeSettingsList[0];
-
-  // Failsafe: Back ke menu jika keranjang dikosongkan
-  useEffect(() => {
-    if (cart.length === 0 && !processing && !payingOrder) setView('menu');
-  }, [cart.length, processing, payingOrder, setView]);
-
-  // Memoization Data Master
-  const sortedPaymentMethods = useMemo(() => {
-    return [...dbPaymentMethods]
-      .filter((pm: any) => pm.isActive !== false)
-      .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-  }, [dbPaymentMethods]);
-
-  const finalPaymentMethods = useMemo(() => {
-    if (sortedPaymentMethods.length > 0) return sortedPaymentMethods;
-    return [{ id: 'tunai', name: 'Bayar di kasir', category: 'tunai', isDefault: true, provider: 'manual' }];
-  }, [sortedPaymentMethods]);
-
-  const selectedMethod = useMemo(() => {
-    return finalPaymentMethods.find((p: any) => p.id.toString() === selectedMethodId);
-  }, [finalPaymentMethods, selectedMethodId]);
-
-  // ============================================================================
-  // LOGIKA KALKULASI FINANSIAL
-  // ============================================================================
-  
-  const lines = useMemo<PriceLine[]>(() => cart.map(c => ({
-    productId: String(c.id), quantity: c.qty, price: c.price, variants: (c.selectedVariants ?? []).reduce((sum, v) => sum + v.price, 0),
+  const canSplit = store?.enableSplitBill !== false;
+  const split = canSplit && splitConfig?.active ? splitConfig : null;
+  const lines = useMemo<PriceLine[]>(() => cart.map(item => ({
+    productId: String(item.id),
+    quantity: item.qty,
+    price: item.price,
+    variants: (item.selectedVariants ?? []).reduce((sum, variant) => sum + variant.price, 0),
   })), [cart]);
-  const splitActive = !!splitConfig?.active && storeSettings?.enableSplitBill !== false;
-  const sums = useMemo(
-    () => orderTotals(lines, appliedVoucher, storeSettings, splitActive ? null : selectedMethod),
-    [lines, appliedVoucher, storeSettings, splitActive, selectedMethod],
-  );
-  const finalTotal = sums.total;
+  const sums = useMemo(() => orderTotals(lines, appliedVoucher, store, split ? null : method), [lines, appliedVoucher, store, split, method]);
+  const total = sums.total;
 
+  useEffect(() => { if (!cart.length && !processing && !paying) setView('menu'); }, [cart.length, processing, paying, setView]);
   // Isi pesanan berubah berarti pesanan baru. Selama sama, kirim ulang tidak membuat pesanan ganda.
-  useEffect(() => { attemptId.current = null; }, [cart, selectedMethodId, appliedVoucher, tableNumber]);
-
+  useEffect(() => { attemptId.current = null; }, [cart, methodId, appliedVoucher, tableNumber]);
   // Pembagian lama tidak berlaku bila total tagihannya berubah.
   useEffect(() => {
-    if (!splitActive) return;
-    const divided = (splitConfig.splits ?? []).reduce((sum: number, s: any) => sum + s.amount, 0);
-    if (divided !== finalTotal) { setSplitConfig?.(null); toast.info('Total tagihan berubah. Atur ulang split bill.'); }
-  }, [splitActive, splitConfig, finalTotal, setSplitConfig]);
+    if (!split || split.splits.reduce((sum, part) => sum + part.amount, 0) === total) return;
+    setSplitConfig(null);
+    toast.info('Total tagihan berubah. Atur ulang patungannya.');
+  }, [split, total, setSplitConfig]);
 
-  // ============================================================================
-  // LOGIKA SPLIT BILL (BAGI TAGIHAN)
-  // ============================================================================
-  
-  const equalAmounts = useMemo(() => {
-    const arr: number[] = [];
-    if (localNumPeople <= 0) return arr;
-    const eq = Math.floor(finalTotal / localNumPeople);
-    for (let i = 0; i < localNumPeople; i++) {
-      if (i === localNumPeople - 1) {
-        arr.push(finalTotal - eq * (localNumPeople - 1));
-      } else {
-        arr.push(eq);
-      }
-    }
-    return arr;
-  }, [finalTotal, localNumPeople]);
-
-  useEffect(() => {
-    if (isBagiRata) {
-      setCustomAmounts(equalAmounts);
-    } else {
-      const currentSum = customAmounts.reduce((a, b) => a + b, 0);
-      if (currentSum !== finalTotal || customAmounts.length !== localNumPeople) {
-        setCustomAmounts(equalAmounts);
-      }
-    }
-  }, [localNumPeople, isBagiRata, equalAmounts, finalTotal, customAmounts]);
-
-  const updatePortionManually = useCallback((idx: number, newVal: number) => {
-    if (finalTotal <= 0) return;
-    const clampedVal = Math.max(0, Math.min(finalTotal, newVal));
-    
-    setCustomAmounts(prev => {
-      const next = [...prev];
-      const N = localNumPeople;
-      let sumBefore = 0;
-      
-      if (idx < N - 1) {
-        for (let i = 0; i < idx; i++) {
-          next[i] = prev[i] || 0;
-          sumBefore += next[i];
-        }
-        
-        if (clampedVal + sumBefore > finalTotal) {
-          next[idx] = finalTotal - sumBefore;
-          for (let i = idx + 1; i < N; i++) next[i] = 0;
-        } else {
-          next[idx] = clampedVal;
-          const remaining = finalTotal - sumBefore - clampedVal;
-          const subsequentPrev = prev.slice(idx + 1);
-          const sumSubsequentPrev = subsequentPrev.reduce((a, b) => a + b, 0);
-          
-          if (sumSubsequentPrev > 0) {
-            let distributed = 0;
-            let lastSubIdx = -1;
-            for (let i = idx + 1; i < N; i++) {
-              const prevVal = prev[i] || 0;
-              const scaled = Math.round((prevVal / sumSubsequentPrev) * remaining);
-              next[i] = scaled;
-              distributed += scaled;
-              lastSubIdx = i;
-            }
-            if (lastSubIdx !== -1) next[lastSubIdx] = Math.max(0, next[lastSubIdx] + (remaining - distributed));
-          } else {
-            const countSub = N - 1 - idx;
-            const share = Math.floor(remaining / countSub);
-            let distributed = 0;
-            for (let i = idx + 1; i < N; i++) {
-              next[i] = share;
-              distributed += share;
-            }
-            next[N - 1] += (remaining - distributed);
-          }
-        }
-      } else {
-        for (let i = 0; i < N - 2; i++) {
-          next[i] = prev[i] || 0;
-          sumBefore += next[i];
-        }
-        next[N - 1] = clampedVal;
-        if (clampedVal + sumBefore > finalTotal) {
-          next[N - 1] = finalTotal - sumBefore;
-          next[N - 2] = 0;
-        } else {
-          next[N - 2] = finalTotal - sumBefore - clampedVal;
-        }
-      }
-      return next;
-    });
-  }, [finalTotal, localNumPeople]);
-
-  // ============================================================================
-  // HANDLERS (Aksi & Interaksi Data)
-  // ============================================================================
-
-  const applyVoucher = (voucher: any) => {
-    if (!orderTotals(lines, voucher).discount) return setPromoError('Promo ini tidak berlaku untuk menu di keranjang Anda.');
-    setAppliedVoucher?.(voucher);
-    toast.success(`Promo ${voucher.code} berhasil diterapkan.`);
-    setPromoError('');
-    setPromoCode('');
-  };
-  const handleApplyPromo = async () => {
-    if (!promoCode.trim()) return setPromoError('Masukkan kode promo terlebih dahulu.');
-    try {
-      const { voucher } = await findVoucher(promoCode.trim());
-      applyVoucher({ ...voucher, applicableProductIds: voucher.applicable_product_ids ?? [] });
-    } catch (e) { setPromoError((e as Error).message); }
-  };
-  const offers = vouchers.filter(v => v.code !== appliedVoucher?.code).map(v => ({ ...v, saving: orderTotals(lines, v).discount })).sort((a, b) => b.saving - a.saving);
-
-  const submit = async () => {
+  const submit = () => {
     attemptId.current ??= crypto.randomUUID();
-    return placeOrder({
-      id: attemptId.current, customerName: customerName ?? '', whatsapp: customerPhone, table: String(tableNumber ?? ''),
-      methodId: String(selectedMethod.id), voucherCode: appliedVoucher?.code, expectedTotal: finalTotal, cart,
-    });
+    return placeOrder({ id: attemptId.current, customerName, whatsapp: customerPhone, table: tableNumber, methodId: String(method!.id), voucherCode: appliedVoucher?.code, expectedTotal: total, cart: cart as any });
   };
-
   const finish = (order: any, view: string) => {
     setFinalOrderData({ transaction: order, items: order.items, paymentMethodName: order.payment_method_name });
-    setAppliedVoucher?.(null);
+    setAppliedVoucher(null);
     setView(view);
   };
 
-  const handlePay = async () => {
-    if (!selectedMethod) {
-      toast.info('Pilih metode pembayaran terlebih dahulu.');
-      return setPaymentModalOpen(true);
-    }
-    const online = isOnline(selectedMethod);
-    if (!online && selectedMethod.category !== 'tunai') return setPaymentProcessOpen(true);
+  const pay = async () => {
+    if (split) { setView('split'); return; }
+    if (!method) { setDialog('metode'); return; }
+    const online = isOnline(method);
+    if (!online && method.category !== 'tunai') { setDialog('transfer'); return; }
     setProcessing(true);
     try {
       const order = await submit();
-      if (online) setPayingOrder(order);
+      if (online) setPaying(order);
       setCart([]);
       if (!online) finish(order, 'success');
-    } catch (e) { toast.error((e as Error).message); }
-    finally { setProcessing(false); }
+    } catch (error) { toast.error((error as Error).message); } finally { setProcessing(false); }
   };
-
-  const handleConfirmManualPayment = async () => {
+  const sendProof = async () => {
     setProcessing(true);
     // Dibuka sebelum menunggu server, karena browser memblokir jendela yang dibuka belakangan.
-    const phone = String(storeSettings?.phone ?? '').replace(/\D/g, '').replace(/^0/, '62');
+    const phone = String(store?.phone ?? '').replace(/\D/g, '').replace(/^0/, '62');
     const chat = phone ? window.open('', '_blank') : null;
     try {
       const order = await submit();
-      const items = order.items.map((i: any) => `- ${i.product_name} x${i.quantity} (${FORMAT_IDR(i.subtotal)})`).join('\n');
-      const text = `Halo, saya ingin mengirim bukti pembayaran.\n\n*Pemesan:* ${order.customer_name}\n*Nomor antrian:* ${order.queue_number}\n*Tempat:* ${placeText(order.table_number)}\n*No. pesanan:* ${order.receipt_number}\n\n${items}\n\n*Total tagihan:* ${FORMAT_IDR(order.total)}\n*Metode:* ${order.payment_method_name}`;
-      if (chat) chat.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+      if (chat) chat.location.href = `https://wa.me/${phone}?text=${encodeURIComponent(proofMessage(order))}`;
       setCart([]);
-      setPaymentProcessOpen(false);
+      setDialog(null);
       finish(order, 'success');
-    } catch (e) {
+    } catch (error) {
       chat?.close();
-      toast.error((e as Error).message);
+      toast.error((error as Error).message);
     } finally { setProcessing(false); }
   };
 
-  const handleDownloadQR = () => {
-    if (!qrisImageUrl) {
-      toast.error('QRIS belum siap diunduh.');
-      return;
-    }
-    try {
-      const link = document.createElement('a');
-      link.download = `QRIS_${customerName || 'Invoice'}_${Date.now()}.png`;
-      link.href = qrisImageUrl;
-      link.click();
-      toast.success('Kode QRIS tersimpan di galeri.');
-    } catch (error) {
-      console.error('Error downloading QR:', error);
-      toast.error('Gagal menyimpan gambar.');
-    }
-  };
-
-  // ============================================================================
-  // RENDERING UI UTAMA
-  // ============================================================================
-
+  const items = cart.reduce((sum, item) => sum + item.qty, 0);
   return (
-    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 min-h-screen font-sans animate-in fade-in duration-300">
-      
-      {/* 1. Header (Sticky) */}
-      <div className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3.5 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setView('menu')} 
-            className="w-8 h-8 flex items-center justify-center text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-full transition-colors"
-          >
-            <ChevronLeft size={20} strokeWidth={2.5} />
-          </button>
-          <h1 className="font-bold text-[16px] text-slate-900 dark:text-white tracking-tight">
-            Checkout pesanan
-          </h1>
-        </div>
-        <button 
-          onClick={() => setClearConfirmOpen(true)} 
-          className="p-2 text-slate-400 hover:text-red-500 rounded-full transition-colors"
-        >
-          <Trash2 size={20} />
-        </button>
+    <div className="flex min-h-[100dvh] flex-1 flex-col bg-slate-50 dark:bg-slate-950">
+      <PageHeader title="Checkout" note={store?.outletName} onBack={() => setView('menu')}>
+        <button type="button" aria-label="Kosongkan keranjang" onClick={() => setDialog('kosongkan')} className="grid size-11 place-items-center rounded-full text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10"><Trash2 size={20} /></button>
+      </PageHeader>
+
+      <div className="flex-1 space-y-3.5 p-4">
+        <Panel>
+          <div className="mb-3 flex items-center gap-3">
+            <UserRound size={20} className="shrink-0 text-primary" />
+            <p className="min-w-0 flex-1 truncate text-slate-900 dark:text-white">Atas nama <b>{customerName || 'Tamu'}</b></p>
+            <button type="button" onClick={onEditCustomer} className="-my-2 -mr-2 min-h-11 rounded-xl px-2 text-sm font-bold text-primary">Ubah data</button>
+          </div>
+          <PlacePicker options={places} value={tableNumber} onChange={setTableNumber} />
+        </Panel>
+
+        <OrderLines cart={cart} onQuantity={updateCartQty} onAddMore={() => setView('menu')} />
+        <VoucherPanel lines={lines} vouchers={vouchers} applied={appliedVoucher} onApply={setAppliedVoucher} />
+
+        <section aria-label="Pembayaran" className={LIST}>
+          {!split && (
+            <button type="button" onClick={() => setDialog('metode')} className="flex min-h-[4.5rem] w-full items-center gap-3.5 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60">
+              {method ? <PaymentLogo method={method} className="size-11" /> : <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-primary/10 text-primary"><WalletCards size={20} /></span>}
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold text-slate-900 dark:text-white">{method?.name ?? 'Pilih cara bayar'}</span>
+                <span className="mt-0.5 block text-sm leading-snug text-slate-500 dark:text-slate-400">{method ? howItWorks(method) : 'Tunai, QRIS, atau transfer'}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-slate-400" />
+            </button>
+          )}
+          {canSplit && (
+            <ListRow
+              icon={<Users />}
+              title="Patungan"
+              note={split ? `Dibagi ${split.numPeople} orang` : 'Bagi tagihan dengan teman'}
+              onClick={() => setDialog('patungan')}
+            />
+          )}
+          {split && <button type="button" onClick={() => setSplitConfig(null)} className="flex min-h-12 w-full items-center justify-center text-sm font-bold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10">Batalkan patungan</button>}
+        </section>
+
+        <PriceSummary sums={sums} items={items} taxPercentage={store?.taxPercentage} />
       </div>
 
-      {/* 2. Body Scrollable */}
-      <div className="flex-1 flex flex-col pb-6">
-        
-        <OrderInfoBlock customerName={customerName} onEdit={onEditCustomer} place={String(tableNumber ?? '')} places={places} setPlace={setTableNumber} />
-        <SectionSpacer />
-
-        <CartItemListBlock cart={cart} updateCartQty={updateCartQty} onAddMore={() => setView('menu')} />
-        <SectionSpacer />
-
-        {/* Blok Promo / Voucher */}
-        <div className="bg-white dark:bg-slate-900 p-5">
-          <h3 className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-4">
-            <TicketPercent size={16} /> Promo & Voucher
-          </h3>
-          
-          <div className="flex gap-2.5">
-            <input
-              type="text"
-              placeholder="Masukkan kode voucher"
-              value={promoCode}
-              onChange={(e) => { 
-                setPromoCode(e.target.value.toUpperCase()); 
-                setPromoError(''); 
-              }}
-              className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:ring-1 outline-none transition-all"
-            />
-            <button
-              onClick={handleApplyPromo}
-              className="px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition-all shadow-sm"
-            >
-              Terapkan
-            </button>
-          </div>
-          {promoError && <p className="text-[11px] font-bold text-red-500 mt-2 ml-1">{promoError}</p>}
-          
-          {offers.length > 0 && <ul aria-label="Voucher tersedia" className="mt-4 space-y-2">{offers.map(v => (
-            <li key={v.id} className="flex items-center gap-3 rounded-xl border border-dashed border-blue-300 p-3 dark:border-blue-800">
-              <TicketPercent size={22} className="shrink-0 text-blue-600 dark:text-blue-400" />
-              <div className="min-w-0 flex-1"><p className="text-sm font-bold text-slate-900 dark:text-white">Potongan {v.type === 'percentage' ? `${v.value}%` : FORMAT_IDR(v.value)}</p><p className="text-xs text-slate-500 dark:text-slate-400">{[v.code, v.applicableProductIds?.length && 'menu tertentu', v.validUntil && `sampai ${new Date(v.validUntil).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`].filter(Boolean).join(', ')}</p></div>
-              <button type="button" disabled={!v.saving} onClick={() => applyVoucher(v)} className="h-11 shrink-0 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-400">{v.saving ? 'Pakai' : 'Belum bisa'}</button>
-            </li>
-          ))}</ul>}
-
-          {appliedVoucher && (
-            <div className="mt-4 p-3.5 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800/50 flex items-center justify-between">
-              <div className="flex items-center gap-2.5 text-blue-700 dark:text-blue-400">
-                <CheckCircle2 size={18} />
-                <span className="text-xs font-bold">Voucher {appliedVoucher.code} Aktif</span>
-              </div>
-              <button 
-                onClick={() => setAppliedVoucher && setAppliedVoucher(null)} 
-                className="text-xs font-bold text-slate-500 hover:text-red-500 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm transition-colors"
-              >
-                Hapus
-              </button>
-            </div>
-          )}
-        </div>
-        <SectionSpacer />
-
-        {/* Blok Split Bill */}
-        {storeSettings?.enableSplitBill !== false && (
-          <>
-            <div className="bg-white dark:bg-slate-900 p-5 flex items-center justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-                  <Share2 size={18} className="text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Split Bill</h3>
-                  {splitConfig?.active ? (
-                    <p className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
-                      Aktif • Dibagi {splitConfig.numPeople} Orang
-                    </p>
-                  ) : (
-                    <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                      Bayar patungan dengan teman
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div>
-                {splitConfig?.active ? (
-                  <div className="flex items-center gap-2">
-                    <button 
-                      onClick={() => setSplitModalOpen(true)} 
-                      className="px-3 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold rounded-lg transition-colors hover:bg-slate-200 dark:hover:bg-slate-700"
-                    >
-                      Ubah
-                    </button>
-                    <button 
-                      onClick={() => { if(setSplitConfig) setSplitConfig(null); toast.info('Dimatikan'); }} 
-                      className="px-3 py-2 text-red-600 bg-red-50 dark:bg-red-500/10 hover:bg-red-100 dark:hover:bg-red-500/20 text-xs font-bold rounded-lg transition-colors"
-                    >
-                      Batal
-                    </button>
-                  </div>
-                ) : (
-                  <button 
-                    onClick={() => setSplitModalOpen(true)} 
-                    className="px-5 py-2 min-w-[80px] text-center bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/40 text-xs font-bold rounded-lg transition-colors"
-                  >
-                    Atur
-                  </button>
-                )}
-              </div>
-            </div>
-            <SectionSpacer />
-          </>
-        )}
-
-        {/* Blok Pemilihan Payment Method Utama */}
-        {!splitConfig?.active && (
-          <>
-            <div 
-              className="bg-white dark:bg-slate-900 p-5 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between" 
-              onClick={() => setPaymentModalOpen(true)}
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-full bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center shrink-0">
-                  <CreditCard size={18} className="text-blue-600 dark:text-blue-400" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900 dark:text-white">Metode pembayaran</h3>
-                  <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-0.5">
-                    {selectedMethod ? 'Ketuk untuk mengubah' : 'Pilih cara bayar'}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-2">
-                {selectedMethod ? (
-                  <button className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-                    <PaymentLogoBlock 
-                      src={getPaymentLogoSrc(selectedMethod)} 
-                      alt={selectedMethod.name} 
-                      IconComponent={RpIcon} 
-                      small={true}
-                    />
-                    <span className="text-xs font-bold text-slate-900 dark:text-white">{selectedMethod.name}</span>
-                  </button>
-                ) : (
-                  <button className="px-5 py-2 min-w-[80px] text-center font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded-lg transition-colors text-xs">
-                    Pilih
-                  </button>
-                )}
-              </div>
-            </div>
-            <SectionSpacer />
-          </>
-        )}
-
-        {/* Blok Rincian Tagihan */}
-        <div className="bg-white dark:bg-slate-900 p-5">
-          <h3 className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest flex items-center gap-2 mb-5">
-            <RpIcon size={16} /> Rincian Pembayaran
-          </h3>
-          
-          <div className="space-y-3">
-            <div className="flex justify-between text-sm">
-              <span className="font-medium text-slate-600 dark:text-slate-400">Total Harga</span>
-              <span className="font-bold text-slate-900 dark:text-white">{FORMAT_IDR(sums.subtotal)}</span>
-            </div>
-            
-            {sums.discount > 0 && (
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
-                  <TicketPercent size={14} /> Diskon
-                </span>
-                <span className="font-bold text-blue-600 dark:text-blue-400">-{FORMAT_IDR(sums.discount)}</span>
-              </div>
-            )}
-            
-            {storeSettings?.enableTax && sums.tax > 0 && (
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-slate-600 dark:text-slate-400">Pajak ({storeSettings.taxPercentage}%)</span>
-                <span className="font-bold text-slate-900 dark:text-white">+{FORMAT_IDR(sums.tax)}</span>
-              </div>
-            )}
-            
-            {!splitConfig?.active && selectedMethod && sums.adminFee > 0 && (
-              <div className="flex justify-between text-sm">
-                <span className="font-medium text-slate-600 dark:text-slate-400">Biaya Layanan</span>
-                <span className="font-bold text-slate-900 dark:text-white">+{FORMAT_IDR(sums.adminFee)}</span>
-              </div>
-            )}
-          </div>
-          
-          <div className="mt-5 pt-5 border-t-2 border-dashed border-slate-200 dark:border-slate-800 flex justify-between items-end">
-            <div>
-              <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">Total bayar</span>
-            </div>
-            <span className="text-[22px] font-black text-blue-600 dark:text-blue-400 leading-none">
-              {FORMAT_IDR(finalTotal)}
-            </span>
-          </div>
-        </div>
-
-        {/* 3. Action Tombol Pembayaran */}
-        <div className="mt-auto px-5 pt-8 pb-4">
-          <button 
-            onClick={() => {
-              if (splitConfig?.active && storeSettings?.enableSplitBill !== false) {
-                if (finalTotal > 0) setView('split');
-              } else {
-                handlePay();
-              }
-            }}
-            disabled={processing || cart.length === 0}
-            className="w-full h-[52px] bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 dark:disabled:bg-slate-800 text-white rounded-2xl font-bold text-sm flex justify-center items-center gap-2.5 shadow-lg shadow-blue-600/20 disabled:shadow-none transition-all active:scale-[0.98]"
-          >
-            {processing ? (
-              <>
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Memproses...
-              </>
-            ) : (
-              <>
-                {(splitConfig?.active && storeSettings?.enableSplitBill !== false) ? 'Lanjut ke split bill' : 'Pesan sekarang'}
-                <ArrowRight size={18} strokeWidth={3} />
-              </>
-            )}
+      <div className="sticky bottom-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="flex items-center gap-4">
+          <p className="shrink-0 text-sm text-slate-500 dark:text-slate-400">Total<b className="block text-lg leading-tight tabular-nums text-slate-900 dark:text-white">{FORMAT_IDR(total)}</b></p>
+          <button type="button" disabled={processing || !cart.length} onClick={() => void pay()} className={BUTTON.main}>
+            {processing ? <><Loader2 size={18} className="animate-spin" />Memproses</> : <>{split ? 'Lanjut ke patungan' : 'Pesan sekarang'}<ArrowRight size={18} /></>}
           </button>
         </div>
+      </div>
 
-      </div> 
-
-      {/* ============================================================================ */}
-      {/* AREA MODALS & DIALOGS */}
-      {/* ============================================================================ */}
-
-      <AlertDialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
-        <AlertDialogContent className="max-w-[340px] w-[90vw] rounded-3xl p-6 bg-white dark:bg-slate-900 border-none shadow-2xl">
-          <AlertDialogHeader>
-            <div className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-500/10 flex items-center justify-center mx-auto mb-3">
-              <Trash2 className="w-7 h-7 text-red-500" />
-            </div>
-            <AlertDialogTitle className="text-center text-lg font-bold text-slate-900 dark:text-white">Kosongkan keranjang?</AlertDialogTitle>
-            <AlertDialogDescription className="text-center text-sm font-medium text-slate-500 dark:text-slate-400 mt-2">
-              Pesanan di keranjang Anda akan dihapus sepenuhnya.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="mt-6 flex flex-row gap-3">
-            <AlertDialogCancel className="flex-1 mt-0 h-12 rounded-xl font-bold border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-              Tutup
-            </AlertDialogCancel>
-            <AlertDialogAction 
-              onClick={() => { setCart([]); setClearConfirmOpen(false); setView('menu'); }} 
-              className="flex-1 h-12 rounded-xl font-bold bg-red-500 hover:bg-red-600 text-white shadow-none"
-            >
-              Hapus
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <SplitBillModal
-        isOpen={splitModalOpen}
-        onClose={() => setSplitModalOpen(false)}
-        finalTotal={finalTotal}
-        localNumPeople={localNumPeople}
-        setLocalNumPeople={setLocalNumPeople}
-        isBagiRata={isBagiRata}
-        setIsBagiRata={setIsBagiRata}
-        customAmounts={customAmounts}
-        setCustomAmounts={setCustomAmounts}
-        portionMethods={portionMethods}
-        setPortionMethods={setPortionMethods}
-        setSplitConfig={setSplitConfig}
-        updatePortionManually={updatePortionManually}
+      {dialog === 'kosongkan' && <ConfirmSheet title="Kosongkan keranjang?" note="Semua menu yang sudah dipilih akan dihapus." action="Kosongkan" onConfirm={() => { setDialog(null); setCart([]); }} onClose={() => setDialog(null)} />}
+      <MethodSheet open={dialog === 'metode'} onClose={() => setDialog(null)} methods={methods} value={String(method?.id ?? '')} onChange={setMethodId} />
+      <SplitSheet
+        open={dialog === 'patungan'}
+        onClose={() => setDialog(null)}
+        // Patungan dihitung tanpa biaya pembayaran online, sama seperti di server.
+        total={orderTotals(lines, appliedVoucher, store, null).total}
+        current={split}
+        qris={methods.some(item => item.category === 'qris' && isOnline(item))}
+        onSave={setSplitConfig}
       />
-
-      {/* Centered Scrollable Modal Pemilihan Payment Method */}
-      <PaymentSelectorModal
-        isOpen={paymentModalOpen}
-        onClose={() => setPaymentModalOpen(false)}
-        paymentMethods={finalPaymentMethods}
-        selectedMethodId={selectedMethodId}
-        setSelectedMethodId={setSelectedMethodId}
-      />
-
-      <PaymentModal
-        isOpen={paymentProcessOpen}
-        onClose={() => setPaymentProcessOpen(false)}
-        selectedMethod={selectedMethod}
-        finalTotal={finalTotal}
-        customerName={customerName || 'Tamu'}
-        qrisImageUrl={qrisImageUrl}
-        setQrisImageUrl={setQrisImageUrl}
-        processing={processing}
-        onConfirm={handleConfirmManualPayment}
-        onDownloadQR={handleDownloadQR}
-      />
-
+      <ManualPaySheet open={dialog === 'transfer'} method={method} total={total} busy={processing} onConfirm={() => void sendProof()} onClose={() => setDialog(null)} />
       <MidtransPaymentModal
-        isOpen={!!payingOrder}
-        orderId={payingOrder?.id}
-        paymentType={selectedMethod?.category}
-        amount={payingOrder?.total ?? 0}
+        isOpen={!!paying}
+        orderId={paying?.id}
+        paymentType={method?.category}
+        amount={paying?.total ?? 0}
         customerName={customerName}
-        onPaid={order => { setPayingOrder(null); finish({ ...payingOrder, ...order }, 'success'); }}
+        onPaid={order => { setPaying(null); finish({ ...paying, ...order }, 'success'); }}
         onUnpaid={() => {
-          const order = payingOrder;
-          setPayingOrder(null);
-          finish(order, 'history');
+          setPaying(null);
+          finish(paying, 'history');
           toast.info('Pesanan tersimpan. Selesaikan pembayarannya dari Riwayat dalam 30 menit.');
         }}
       />

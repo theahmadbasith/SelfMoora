@@ -1,55 +1,30 @@
-import React from 'react';
-import { Home, Coffee, ReceiptText, User, LucideIcon } from 'lucide-react';
+import { Coffee, Home, ReceiptText, UserRound } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
-interface BottomNavProps {
-  currentView: string;
-  setView: (view: string) => void;
-}
+const ITEMS = [
+  { id: 'landing', icon: Home, label: 'Beranda' },
+  { id: 'menu', icon: Coffee, label: 'Menu' },
+  { id: 'tracking', icon: ReceiptText, label: 'Pesanan' },
+  { id: 'others', icon: UserRound, label: 'Profil' },
+];
 
-interface NavItem {
-  id: string;
-  icon: LucideIcon;
-  label: string;
-}
-
-export default function BottomNav({ currentView, setView }: BottomNavProps) {
-  const navItems: NavItem[] = [
-    { id: 'landing', icon: Home, label: 'Beranda' },
-    { id: 'menu', icon: Coffee, label: 'Menu' },
-    { id: 'tracking', icon: ReceiptText, label: 'Pesanan' },
-    { id: 'others', icon: User, label: 'Profil' },
-  ];
-
+/** Navigasi utama. Di ponsel menempel di bawah, di layar lebar melayang di tengah. */
+export default function BottomNav({ currentView, setView }: { currentView: string; setView: (view: string) => void }) {
   return (
-    <div className="fixed bottom-2 md:bottom-4 left-0 right-0 z-50 px-4 pointer-events-none flex justify-center">
-      {/* Curved Floating Nav Container */}
-      <div className="w-full max-w-md pointer-events-auto bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-200/50 dark:border-slate-800/50 shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.4)] rounded-[2rem] px-5 py-2.5 flex justify-between items-center transition-all duration-300">
-        {navItems.map((item: NavItem) => {
-          const isActive = currentView === item.id;
-          const Icon = item.icon;
-          
+    <nav aria-label="Navigasi utama" className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg dark:border-slate-800 dark:bg-slate-950/95 md:inset-x-auto md:bottom-4 md:left-1/2 md:w-[26rem] md:-translate-x-1/2 md:rounded-3xl md:border md:pb-0 md:shadow-xl">
+      <ul className="mx-auto grid h-16 max-w-lg grid-cols-4 px-2">
+        {ITEMS.map(({ id, icon: Icon, label }) => {
+          const active = currentView === id;
           return (
-            <button 
-              key={item.id} 
-              onClick={() => setView(item.id)}
-              aria-label={item.label}
-              aria-current={isActive ? 'page' : undefined}
-              className={`flex items-center justify-center transition-all duration-300 rounded-full tap-highlight-transparent ${
-                isActive 
-                  ? 'bg-blue-600 text-white px-4 py-2 font-bold shadow-blue-600/20 shadow-md' 
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 p-2.5'
-              }`}
-            >
-              <Icon size={18} strokeWidth={isActive ? 2.5 : 2} />
-              {isActive && (
-                <span className="text-[11px] font-bold tracking-wide ml-2 animate-in slide-in-from-left-2 duration-300">
-                  {item.label}
-                </span>
-              )}
-            </button>
+            <li key={id}>
+              <button type="button" aria-label={label} aria-current={active ? 'page' : undefined} onClick={() => setView(id)} className={cn('flex size-full flex-col items-center justify-center gap-0.5 text-xs font-semibold', active ? 'text-primary' : 'text-slate-500 dark:text-slate-400')}>
+                <span className={cn('grid h-8 w-14 place-items-center rounded-full transition-colors', active && 'bg-primary/10')}><Icon size={21} strokeWidth={active ? 2.4 : 2} /></span>
+                {label}
+              </button>
+            </li>
           );
         })}
-      </div>
-    </div>
+      </ul>
+    </nav>
   );
 }

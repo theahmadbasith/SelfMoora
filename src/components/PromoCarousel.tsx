@@ -1,22 +1,62 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import BannerView from '@/banner/BannerView';
+import { heightOf, type Target } from '@/banner/model';
+import { readBanner } from '@/banner/read';
 import type { Banner } from '@/hooks/db-hooks';
-import { plainText, readBanner, safeLink } from '@/domain/banner';
 import { cn } from '@/lib/utils';
-import BannerView from './BannerView';
 
-/** Banner promo di halaman depan. Di HP satu per layar, di desktop berjajar. */
-export default function PromoCarousel({ banners, onMenu }: { banners: Banner[]; onMenu: () => void }) {
+const EVERY = 6000;
+
+/** Banner promo di halaman depan. Di ponsel satu per layar dan berganti sendiri, di layar lebar berjajar. */
+export default function PromoCarousel({ banners, onOpen }: { banners: Banner[]; onOpen: (target: Target) => void }) {
   const track = useRef<HTMLUListElement>(null);
   const [active, setActive] = useState(0);
-  const step = () => { const first = track.current?.firstElementChild as HTMLElement | null; return first ? first.offsetWidth + 12 : 1; };
-  const open = (link?: string) => { const url = safeLink(link); if (url) window.open(url, '_blank', 'noopener'); else onMenu(); };
-  if (!banners.length) return null;
+  const touched = useRef(false);
+  const designs = useMemo(() => banners.map(banner => ({ id: String(banner.id), design: readBanner(banner) })), [banners]);
+  const step = () => {
+    const first = track.current?.firstElementChild as HTMLElement | null;
+    return first ? first.offsetWidth + 12 : 1;
+  };
+  const show = (index: number) => track.current?.scrollTo({ left: index * step(), behavior: 'smooth' });
+
+  useEffect(() => {
+    if (designs.length < 2 || window.matchMedia('(min-width: 768px), (prefers-reduced-motion: reduce)').matches) return;
+    const timer = setInterval(() => {
+      // Berhenti berganti setelah pelanggan menggeser sendiri, atau saat banner tidak terlihat.
+      const box = track.current?.getBoundingClientRect();
+      if (touched.current || document.hidden || !box || box.bottom < 0) return;
+      show((Math.round(track.current!.scrollLeft / step()) + 1) % designs.length);
+    }, EVERY);
+    return () => clearInterval(timer);
+  }, [designs.length]);
+
+  if (!designs.length) return null;
+  // Tinggi baris mengikuti banner paling tinggi; yang lain berada di tengah.
+  const alone = designs.length === 1;
   return (
     <section aria-label="Promo">
-      <ul ref={track} onScroll={e => setActive(Math.round(e.currentTarget.scrollLeft / step()))} className="custom-scrollbar-hide -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-6" style={{ scrollbarWidth: 'none' }}>
-        {banners.map((b, i) => <li key={String(b.id ?? i)} aria-label={plainText(b.title)} className={cn('w-full shrink-0 snap-center', banners.length > 1 ? 'md:w-[30rem]' : 'md:max-w-2xl')}><BannerView design={readBanner(b)} className="rounded-2xl" onButton={() => open(b.link)} /></li>)}
+      <ul
+        ref={track}
+        onPointerDown={() => { touched.current = true; }}
+        onScroll={event => setActive(Math.round(event.currentTarget.scrollLeft / step()))}
+        className="custom-scrollbar-hide -mx-6 flex snap-x snap-mandatory items-center gap-3 overflow-x-auto px-6"
+        style={{ scrollbarWidth: 'none', scrollPaddingInline: '1.5rem' }}
+      >
+        {designs.map(({ id, design }) => (
+          <li key={id} aria-label={design.name || 'Promo'} className={cn('w-full shrink-0 snap-center', alone ? 'md:max-w-2xl' : heightOf(design.ratio) > 0.7 ? 'md:w-80' : 'md:w-[30rem]')}>
+            <BannerView animate design={design} className="rounded-2xl" onOpen={onOpen} />
+          </li>
+        ))}
       </ul>
-      {banners.length > 1 && <div className="mt-2 flex justify-center md:hidden">{banners.map((b, i) => <button key={String(b.id ?? i)} type="button" aria-label={`Promo ${i + 1}`} aria-current={i === active} onClick={() => track.current?.scrollTo({ left: i * step(), behavior: 'smooth' })} className="grid h-8 min-w-6 place-items-center"><span className={cn('h-1.5 rounded-full transition-all', i === active ? 'w-4 bg-blue-600' : 'w-1.5 bg-slate-300 dark:bg-slate-700')} /></button>)}</div>}
+      {!alone && (
+        <div className="mt-2 flex justify-center md:hidden">
+          {designs.map(({ id }, index) => (
+            <button key={id} type="button" aria-label={`Promo ${index + 1}`} aria-current={index === active} onClick={() => { touched.current = true; show(index); }} className="grid h-8 min-w-6 place-items-center">
+              <span className={cn('h-1.5 rounded-full transition-all', index === active ? 'w-4 bg-blue-600' : 'w-1.5 bg-slate-300 dark:bg-slate-700')} />
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

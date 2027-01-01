@@ -1,424 +1,118 @@
-import React, { useState, useMemo } from 'react';
-import { FileText, ChevronRight, X, Smartphone, Ticket, User, Scissors, MessageCircle, Headset, Phone, Edit2, BellRing, Store } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { BellRing, Check, Copy, MapPin, Moon, Pencil, ReceiptText, Store, Sun, TicketPercent, Wrench } from 'lucide-react';
+import { toast } from 'sonner';
+import { BUTTON, Sheet } from '@/components/ui/sheet';
+import InstagramIcon from '@/components/ui/InstagramIcon';
+import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import { callWaiter } from '@/data/api';
 import { chooseOutlet } from '@/data/outlet';
-import { openWhatsApp as chat } from '@/lib/utils';
+import { useDbQuery, type StoreSettings, type Voucher } from '@/hooks/db-hooks';
+import { openWhatsApp } from '@/lib/utils';
 import { placeOf, placeText } from '../../../shared/place';
-import { useDbQuery } from '@/hooks/db-hooks';
-import { toast } from 'sonner';
+import { LIST, ListRow } from '../components/Panel';
+import VoucherTicket from '../components/VoucherTicket';
 
-// 1. Definisikan tipe untuk pengaturan toko
-interface StoreSettings {
-  phone?: string;
-  [key: string]: unknown;
-}
-
-// 2. Definisikan tipe untuk Voucher
-interface Voucher {
-  id: string | number;
-  isActive?: boolean;
-  is_active?: boolean;
-  showInCustomerApp?: boolean;
-  show_in_customer_app?: boolean;
-  type: 'percentage' | 'nominal' | string; 
-  value: number;
-  code: string;
-  /** Label singkat kegunaan voucher. Data lama mungkin memakai `desc`. */
-  description?: string;
-  desc?: string;
-}
-
-// 3. Definisikan tipe untuk Props Komponen
-interface OthersViewProps {
+interface Props {
   setView: (view: string) => void;
-  storeSettings?: StoreSettings | null;
-  tableNumber?: string | number | null;
-  customerName?: string | null;
+  tableNumber: string;
+  customerName: string;
   setCustomerName: (name: string) => void;
+  isDarkMode: boolean;
+  setIsDarkMode: (dark: boolean) => void;
 }
+const HEADING = 'mb-2 px-1 text-sm font-semibold text-slate-500 dark:text-slate-400';
+const SUPPORT: string | undefined = import.meta.env.VITE_TECH_SUPPORT_WA;
 
-export default function OthersView({ 
-  setView, 
-  storeSettings, 
-  tableNumber, 
-  customerName,
-  setCustomerName
-}: OthersViewProps) {
-  const [showCS, setShowCS] = useState<boolean>(false);
-  const [showVouchers, setShowVouchers] = useState<boolean>(false);
-
-  // States & handlers for profile edit modal
-  const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
-  const [editName, setEditName] = useState<string>(customerName || '');
-
-  const storeSettingsList = (useDbQuery('storeSettings') as any[]) || [];
-  const settings = storeSettings || storeSettingsList[0] || {};
-
-  const openEditModal = () => {
-    setEditName(customerName || '');
-    setIsEditOpen(true);
-  };
-
-  const handleEditSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const cleanName = editName.trim();
-    if (!cleanName || cleanName.toLowerCase() === 'tamu') {
-      toast.error('Nama pemesan tidak boleh kosong atau "Tamu"!');
-      return;
-    }
-    
-    setCustomerName(cleanName);
-    setIsEditOpen(false);
-    toast.success('Profil berhasil diperbarui!');
-  };
-
-  const vouchersResult = useDbQuery('vouchers') as Voucher[];
-  const vouchers = useMemo(() => vouchersResult ?? [], [vouchersResult]);
-
-  
-  const activeVouchers = useMemo(() => {
-    return vouchers.filter((v: Voucher) => {
-      const isActive = v.isActive || v.is_active;
-      const isShown = v.showInCustomerApp !== false && v.show_in_customer_app !== false;
-      return isActive && isShown;
-    });
-  }, [vouchers]);
-
-  const openWhatsApp = (phone?: string, message = '') => {
-    if (!chat(phone, message)) toast.error('Nomor WhatsApp outlet belum diatur.');
-  };
-
+/** Profil pelanggan, voucher, dan bantuan. */
+export default function OthersView({ setView, tableNumber, customerName, setCustomerName, isDarkMode, setIsDarkMode }: Props) {
+  const store = useDbQuery<StoreSettings & Record<string, any>>('storeSettings')[0];
+  const vouchers = useDbQuery<Voucher>('vouchers');
+  const [dialog, setDialog] = useState<'nama' | 'voucher' | null>(null);
+  const [name, setName] = useState(customerName);
   const [calling, setCalling] = useState(false);
-  const atTable = placeOf(tableNumber).table;
-  const handleCallWaiter = async () => {
+  const [copied, setCopied] = useState('');
+  const atTable = !!placeOf(tableNumber).table;
+
+  const call = async () => {
     setCalling(true);
-    try {
-      await callWaiter(String(tableNumber));
-      toast.success('Pelayan sudah dipanggil ke meja Anda.');
-    } catch (e) { toast.error((e as Error).message); }
-    finally { setCalling(false); }
+    try { await callWaiter(tableNumber); toast.success('Pelayan sudah dipanggil ke meja Anda.'); } catch (error) { toast.error((error as Error).message); } finally { setCalling(false); }
   };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(`Kode promo "${text}" disalin!`);
+  const chat = (phone: string | undefined, message: string) => {
+    if (!openWhatsApp(phone, message)) toast.error('Nomor WhatsApp outlet belum diatur.');
   };
-
-  // Pre-filled messages templates
-  const orderMessageTemplate = `Halo, saya *${customerName || 'Tamu'}* (${placeText(tableNumber)}). Saya butuh bantuan terkait pesanan saya.`;
-  const techMessageTemplate = `Halo Tim Support, saya *${customerName || 'Tamu'}*. Saya mengalami kendala teknis saat menggunakan aplikasi pemesanan.`;
+  const copy = async (code: string) => {
+    try { await navigator.clipboard.writeText(code); setCopied(code); setTimeout(() => setCopied(''), 2000); } catch { toast.error('Browser ini tidak mengizinkan salin otomatis.'); }
+  };
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    const clean = name.trim();
+    if (!clean || clean.toLowerCase() === 'tamu') { toast.error('Isi nama Anda supaya pesanan bisa dipanggil.'); return; }
+    setCustomerName(clean);
+    setDialog(null);
+  };
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-50 dark:bg-slate-950 pb-[180px] overflow-y-auto animate-in fade-in duration-300">
-      
-      {/* Profil Header Card - Redesigned Light/Professional Theme */}
-      <div className="px-4 pt-6 pb-2">
-        <div className="relative bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-[2rem] p-6 shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
-          {/* Decorative glowing background patterns */}
-          <div className="absolute top-[-40%] right-[-20%] w-56 h-56 bg-blue-500/5 dark:bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-[-30%] left-[-10%] w-40 h-40 bg-purple-500/5 dark:bg-purple-500/10 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="flex items-center gap-4 relative z-10">
-            {/* Beautiful Profile Avatar with glassmorphism border */}
-            <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/20 backdrop-blur-md rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0 border border-blue-100 dark:border-blue-800/50 shadow-sm">
-              <User size={30} strokeWidth={1.5} />
-            </div>
-            
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <h1 
-                  onClick={openEditModal}
-                  className="font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white leading-tight truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                  title="Ubah nama"
-                >
-                  {customerName || 'Tamu'}
-                </h1>
-                <button 
-                  onClick={openEditModal}
-                  className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shrink-0"
-                  title="Ubah nama"
-                >
-                  <Edit2 size={16} />
-                </button>
-              </div>
-              
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{placeText(tableNumber)}</p>
-            </div>
-          </div>
+    <div className="flex-1 space-y-5 bg-slate-50 p-4 pb-36 pt-[calc(1.25rem+env(safe-area-inset-top))] dark:bg-slate-950">
+      <section className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white">
+        <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-2xl font-extrabold">{(customerName || 'Tamu').charAt(0).toUpperCase()}</span>
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-xl font-bold">{customerName || 'Tamu'}</h1>
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-blue-100"><MapPin size={15} className="shrink-0" /><span className="truncate">{placeText(tableNumber)}</span></p>
         </div>
-      </div>
+        <button type="button" aria-label="Ubah nama" onClick={() => { setName(customerName); setDialog('nama'); }} className="grid size-11 shrink-0 place-items-center rounded-full bg-white/15 hover:bg-white/25"><Pencil size={18} /></button>
+      </section>
 
-      {/* Menu List */}
-      <div className="px-4 space-y-5">
-        
-        {/* Group 1: Aktivitas */}
-        <div>
-          <h3 className="px-4 text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2 mt-4">Aktivitas Saya</h3>
-          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
-            
-            {/* History Orders */}
-            <button 
-              onClick={() => setView('history')} 
-              className="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100 transition-all duration-200 group"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="bg-blue-50 dark:bg-blue-500/10 p-2.5 rounded-xl text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform">
-                  <FileText size={20} strokeWidth={2} />
-                </div>
-                <span className="font-semibold text-slate-700 dark:text-slate-200 text-left">Riwayat pesanan</span>
-              </div>
-              <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-            </button>
-
-            <div className="h-[1px] bg-slate-100 dark:bg-slate-800 mx-4" />
-            
-            {/* Promo & Voucher */}
-            <button 
-              onClick={() => setShowVouchers(true)}
-              className="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100 transition-all duration-200 group"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="bg-orange-50 dark:bg-orange-500/10 p-2.5 rounded-xl text-orange-600 dark:text-orange-400 group-hover:scale-110 transition-transform">
-                  <Ticket size={20} strokeWidth={2} />
-                </div>
-                <span className="font-semibold text-slate-700 dark:text-slate-200 text-left">Promo & Voucher</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {activeVouchers.length > 0 && (
-                  <span className="bg-orange-100 text-orange-600 dark:bg-orange-900/30 dark:text-orange-400 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                    {activeVouchers.length} Promo
-                  </span>
-                )}
-                <ChevronRight size={18} className="text-slate-400 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </button>
-          </div>
+      <section>
+        <h2 className={HEADING}>Pesanan</h2>
+        <div className={LIST}>
+          <ListRow icon={<ReceiptText />} title="Riwayat pesanan" note="Struk dan status pesanan Anda" onClick={() => setView('history')} />
+          <ListRow icon={<TicketPercent />} title="Voucher" note={vouchers.length ? `${vouchers.length} voucher bisa dipakai` : 'Belum ada voucher saat ini'} onClick={() => setDialog('voucher')} />
         </div>
+      </section>
 
-        {/* Group 2: Bantuan */}
-        <div>
-          <h3 className="px-4 text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-2 mt-2">Pusat Bantuan</h3>
-          <div className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
-            
-            {atTable && (
-              <>
-                <button onClick={() => void handleCallWaiter()} disabled={calling} className="w-full p-4 flex items-center gap-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 disabled:opacity-60 transition-all text-left">
-                  <span className="bg-amber-50 dark:bg-amber-500/10 p-2.5 rounded-xl text-amber-600 dark:text-amber-400"><BellRing size={20} /></span>
-                  <span>
-                    <span className="block font-semibold text-slate-700 dark:text-slate-200">{calling ? 'Memanggil...' : 'Panggil pelayan'}</span>
-                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pelayan datang ke meja Anda</span>
-                  </span>
-                </button>
-                <div className="h-[1px] bg-slate-100 dark:bg-slate-800 mx-4" />
-              </>
-            )}
-            <button onClick={() => chooseOutlet(null)} className="w-full p-4 flex items-center gap-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all text-left">
-              <span className="bg-blue-50 dark:bg-blue-500/10 p-2.5 rounded-xl text-blue-600 dark:text-blue-400"><Store size={20} /></span>
-              <span>
-                <span className="block font-semibold text-slate-700 dark:text-slate-200">Ganti outlet</span>
-                <span className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{settings?.outletName}</span>
-              </span>
-            </button>
-            <div className="h-[1px] bg-slate-100 dark:bg-slate-800 mx-4" />
-            {/* Customer Service Toggle */}
-            <button 
-              onClick={() => setShowCS(!showCS)} 
-              className="w-full p-4 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 active:bg-slate-100 transition-all duration-200 group"
-            >
-              <div className="flex items-center gap-3.5">
-                <div className="bg-emerald-50 dark:bg-emerald-500/10 p-2.5 rounded-xl text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform">
-                  <Headset size={20} strokeWidth={2} />
-                </div>
-                <div className="text-left">
-                  <span className="block font-semibold text-slate-700 dark:text-slate-200">Hubungi Kami</span>
-                  <span className="block text-[11px] text-slate-400 mt-0.5">Butuh bantuan? Kami siap membantu</span>
-                </div>
-              </div>
-              <ChevronRight size={18} className={`text-slate-400 transition-all duration-300 group-hover:translate-x-1 ${showCS ? 'rotate-90' : ''}`} />
-            </button>
-            
-            {/* CS Options Dropdown */}
-            {showCS && (
-              <div className="px-4 pb-5 pt-2 bg-slate-50/50 dark:bg-slate-800/10 space-y-3 animate-in slide-in-from-top-2 duration-300 border-t border-slate-100 dark:border-slate-800">
-                
-                {/* Opsi 1: Bantuan Kasir */}
-                <button 
-                  onClick={() => openWhatsApp(settings?.phone, orderMessageTemplate)} 
-                  className="w-full flex items-center gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-2xl active:scale-[0.98] hover:shadow-md hover:border-emerald-200 dark:hover:border-emerald-800 transition-all group"
-                >
-                  <div className="w-12 h-12 rounded-full bg-emerald-50 dark:bg-emerald-900/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 group-hover:scale-110 transition-transform shrink-0">
-                    <MessageCircle size={24} strokeWidth={1.5} />
-                  </div>
-                  <div className="text-left flex-1">
-                    <h4 className="font-semibold text-sm text-slate-800 dark:text-slate-100">Bantuan pesanan</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Hubungi kasir untuk kendala menu atau pembayaran</p>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:text-emerald-500 transition-colors" />
-                </button>
-
-                {import.meta.env.VITE_TECH_SUPPORT_WA && (
-                <button 
-                  onClick={() => openWhatsApp(import.meta.env.VITE_TECH_SUPPORT_WA, techMessageTemplate)} 
-                  className="w-full flex items-center gap-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-4 rounded-2xl active:scale-[0.98] hover:shadow-md hover:border-blue-200 dark:hover:border-blue-800 transition-all group"
-                >
-                  <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center text-blue-600 dark:text-blue-400 group-hover:scale-110 transition-transform shrink-0">
-                    <Smartphone size={24} strokeWidth={1.5} />
-                  </div>
-                  <div className="text-left flex-1">
-                    <h4 className="font-semibold text-sm text-slate-800 dark:text-slate-100">Bantuan Teknis</h4>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug">Laporan error, bug, atau masalah pada aplikasi</p>
-                  </div>
-                  <ChevronRight size={16} className="text-slate-300 dark:text-slate-600 group-hover:text-blue-500 transition-colors" />
-                </button>)}
-
-              </div>
-            )}
-          </div>
+      <section>
+        <h2 className={HEADING}>Bantuan</h2>
+        <div className={LIST}>
+          {atTable && <ListRow icon={<BellRing />} title={calling ? 'Memanggil pelayan' : 'Panggil pelayan'} note="Pelayan datang ke meja Anda" disabled={calling} onClick={() => void call()} />}
+          <ListRow icon={<WhatsAppIcon brand />} title="Hubungi outlet" note="Tanya menu, pesanan, atau pembayaran" onClick={() => chat(store?.phone, `Halo, saya *${customerName || 'Tamu'}* (${placeText(tableNumber)}). Saya butuh bantuan terkait pesanan saya.`)} />
+          {store?.instagram && <ListRow icon={<InstagramIcon brand />} title="Instagram" note={`@${store.instagram}`} onClick={() => window.open(`https://www.instagram.com/${encodeURIComponent(store.instagram!)}/`, '_blank', 'noopener')} />}
+          {SUPPORT && <ListRow icon={<Wrench />} title="Bantuan teknis" note="Aplikasi bermasalah atau tidak bisa dibuka" onClick={() => chat(SUPPORT, `Halo, saya *${customerName || 'Tamu'}*. Saya mengalami kendala saat memakai aplikasi pemesanan.`)} />}
         </div>
+      </section>
 
-      </div>
-
-      {/* Voucher Promo Dialog Modal - Redesigned Ticket style with dynamic theme color */}
-      {showVouchers && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={() => setShowVouchers(false)} />
-          
-          <div className="relative bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2rem] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 flex flex-col max-h-[85vh] animate-in zoom-in-95 duration-200">
-            
-            <button 
-              onClick={() => setShowVouchers(false)} 
-              className="absolute top-4 right-4 p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 rounded-full transition-colors z-10"
-            >
-              <X size={18} strokeWidth={2.5} />
-            </button>
-            
-            <div className="text-center mb-6 pt-2">
-              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-900/10 rounded-full flex items-center justify-center mx-auto mb-4 text-primary shadow-inner">
-                <Ticket size={28} strokeWidth={1.5} />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Promo Spesial</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-[220px] mx-auto leading-relaxed">
-                Salin kode di bawah dan gunakan saat melakukan pembayaran.
-              </p>
-            </div>
-
-            <div className="flex-1 overflow-y-auto space-y-4 pr-1 custom-scrollbar-hide" style={{ scrollbarWidth: 'none' }}>
-              {activeVouchers.length === 0 ? (
-                <div className="text-center py-10">
-                  <Ticket size={40} strokeWidth={1} className="mx-auto mb-3 text-slate-300 dark:text-slate-600" />
-                  <p className="font-semibold text-slate-800 dark:text-slate-200">Belum Ada Promo</p>
-                  <p className="text-xs text-slate-500 mt-1">Cek lagi nanti untuk promo menarik lainnya.</p>
-                </div>
-              ) : (
-                activeVouchers.map((v: Voucher) => (
-                  <div key={v.id} className="relative bg-white dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60 rounded-2xl shadow-sm hover:shadow-md transition-all flex overflow-hidden min-h-[96px]">
-                    
-                    {/* Left Side (Gradient badge matching theme color) */}
-                    <div className="w-24 bg-gradient-to-br from-primary to-primary/80 text-white p-3 flex flex-col items-center justify-center shrink-0 text-center">
-                      <span className="text-[8px] font-bold tracking-widest uppercase opacity-80 leading-none">DISKON</span>
-                      <span className="font-black text-lg sm:text-xl leading-none mt-1.5">
-                        {v.type === 'percentage' ? `${v.value}%` : v.value >= 1000 ? `${v.value / 1000}k` : v.value}
-                      </span>
-                      <span className="text-[8px] font-medium tracking-wide uppercase opacity-70 mt-1.5 leading-none">KUPON</span>
-                    </div>
-
-                    {/* Dashed divider & cutouts */}
-                    <div className="absolute top-0 bottom-0 left-[96px] border-l-2 border-dashed border-slate-200 dark:border-slate-700 z-10" />
-                    <div className="absolute -top-2 left-[88px] w-4 h-4 bg-white dark:bg-slate-900 rounded-full border border-slate-200/60 dark:border-slate-800/80 z-10" />
-                    <div className="absolute -bottom-2 left-[88px] w-4 h-4 bg-white dark:bg-slate-900 rounded-full border border-slate-200/60 dark:border-slate-800/80 z-10" />
-
-                    {/* Right Side (Details & Copy Button) */}
-                    <div className="flex-1 p-3.5 pl-6 flex flex-col justify-between min-w-0">
-                      <div className="min-w-0">
-                        <span className="text-[9px] font-extrabold text-primary bg-primary/10 px-2 py-0.5 rounded-md inline-block mb-1">
-                          Kupon Aktif
-                        </span>
-                        <p className="font-mono text-sm sm:text-base font-black text-slate-800 dark:text-slate-200 tracking-wider truncate uppercase leading-none mt-0.5">
-                          {v.code}
-                        </p>
-                        {/* Deskripsi kegunaan voucher */}
-                        <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-1.5 font-semibold leading-snug line-clamp-1">
-                          {v.description || v.desc || 'Semua produk'}
-                        </p>
-                      </div>
-                      <div className="flex items-center justify-between mt-2 gap-2">
-                        <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium">Klik untuk salin</span>
-                        <button 
-                          onClick={() => copyToClipboard(v.code)}
-                          className="flex items-center gap-1 bg-primary hover:bg-primary/95 text-white text-[10px] font-bold px-3 py-2 rounded-xl active:scale-95 transition-all shadow-sm shrink-0"
-                        >
-                          <Scissors size={10} />
-                          Salin
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+      <section>
+        <h2 className={HEADING}>Lainnya</h2>
+        <div className={LIST}>
+          <ListRow icon={<Store />} title="Ganti outlet" note={store?.outletName} onClick={() => chooseOutlet(null)} />
+          <ListRow icon={isDarkMode ? <Sun /> : <Moon />} title={isDarkMode ? 'Mode terang' : 'Mode gelap'} end={<span />} onClick={() => setIsDarkMode(!isDarkMode)} />
         </div>
-      )}
+      </section>
 
-      {/* Edit Profile Modal */}
-      {isEditOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity animate-in fade-in duration-300" onClick={() => setIsEditOpen(false)} />
-          
-          <div className="relative bg-white dark:bg-slate-900 w-full max-w-sm rounded-[2rem] p-6 shadow-2xl border border-slate-100 dark:border-slate-800 flex flex-col animate-in zoom-in-95 duration-200">
-            
-            <button 
-              onClick={() => setIsEditOpen(false)} 
-              className="absolute top-4 right-4 p-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-500 rounded-full transition-colors z-10"
-            >
-              <X size={18} strokeWidth={2.5} />
-            </button>
-            
-            <div className="text-center mb-6 pt-2">
-              <div className="w-16 h-16 bg-blue-50 dark:bg-blue-500/10 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-600 shadow-inner">
-                <User size={28} strokeWidth={1.5} />
-              </div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Ubah profil</h2>
-              <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Perbarui nama Anda untuk pemesanan.
-              </p>
-            </div>
-
-            <form onSubmit={handleEditSubmit} className="space-y-4">
-              {/* Input Name */}
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
-                  Nama pemesan
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <User size={18} />
-                  </div>
-                  <input
-                    type="text"
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    placeholder="Cth: Budi..."
-                    className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-all"
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={!editName.trim() || editName.trim().toLowerCase() === 'tamu'}
-                  className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
-                >
-                  Simpan perubahan
-                </button>
-              </div>
-            </form>
+      <Sheet open={dialog === 'voucher'} onClose={() => setDialog(null)} title="Voucher" note="Dipakai saat checkout. Kodenya juga bisa disalin.">
+        {vouchers.length ? (
+          <ul className="space-y-3">
+            {vouchers.map(voucher => (
+              <li key={String(voucher.id)}>
+                <VoucherTicket voucher={voucher} action={<button type="button" aria-label={`Salin kode ${voucher.code}`} onClick={() => void copy(voucher.code)} className="flex h-11 items-center gap-1.5 rounded-xl bg-primary/10 px-4 text-sm font-bold text-primary">{copied === voucher.code ? <><Check size={16} />Tersalin</> : <><Copy size={16} />Salin</>}</button>} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="py-10 text-center text-slate-500 dark:text-slate-400">
+            <TicketPercent size={40} strokeWidth={1.25} className="mx-auto" />
+            <p className="mt-3 text-sm">Belum ada voucher. Cek lagi lain waktu.</p>
           </div>
-        </div>
-      )}
-      
+        )}
+      </Sheet>
+
+      <Sheet open={dialog === 'nama'} onClose={() => setDialog(null)} title="Ubah nama" note="Dipakai saat pesanan Anda dipanggil." className="max-w-md">
+        <form onSubmit={save} className="space-y-4 pt-1">
+          <label className="block text-sm font-semibold">Nama pemesan
+            <input required maxLength={60} autoComplete="given-name" value={name} onChange={event => setName(event.target.value)} placeholder="Contoh: Budi" className="mt-1.5 h-14 w-full rounded-2xl border border-slate-200 bg-transparent px-4 text-base font-normal outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 dark:border-slate-700" />
+          </label>
+          <button type="submit" disabled={!name.trim()} className={BUTTON.main}>Simpan</button>
+        </form>
+      </Sheet>
     </div>
   );
 }

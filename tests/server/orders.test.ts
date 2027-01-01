@@ -102,6 +102,12 @@ describe('membuat pesanan', () => {
     await db.doc('outlets/o1').update({ self_order_open: false });
     await expect(createOrder(db, body())).rejects.toThrow('tidak menerima pesanan');
   });
+  it('voucher dengan belanja minimal ditolak saat total yang diharapkan keliru', async () => {
+    await db.doc('vouchers/m').set({ code: 'BESAR', type: 'percentage', value: 50, is_active: true, min_spend: 1_000_000 });
+    await db.doc('vouchers/n').set({ code: 'NANTI', type: 'nominal', value: 1_000, is_active: true, valid_from: '2099-01-01T00:00:00+07:00' });
+    expect((await createOrder(db, body({ voucherCode: 'besar', expectedTotal: undefined }))).total).toBe(26_000);
+    await expect(createOrder(db, body({ voucherCode: 'nanti' }))).rejects.toThrow('tidak berlaku');
+  });
   it('voucher mengurangi total', async () => { expect((await createOrder(db, body({ voucherCode: 'hemat' }))).total).toBe(20_000); });
 });
 
