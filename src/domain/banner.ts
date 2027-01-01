@@ -14,7 +14,6 @@ export interface BannerDesign {
 }
 
 export const NO_FILTER: Filter = { brightness: 100, contrast: 100, saturate: 100, blur: 0 };
-export const MAX_STICKERS = 4;
 const PLACES: Record<TextPart, Place> = { heading: { x: 8, y: 20, w: 50 }, title: { x: 8, y: 42, w: 55 }, desc: { x: 8, y: 64, w: 55 }, button: { x: 8, y: 85, w: 30 } };
 export const NEW_BANNER: BannerDesign = {
   heading: 'Promo', title: 'Judul promo', description: 'Tulis keterangan singkat di sini', buttonText: 'Lihat menu', link: '', headingStyle: 'glass', badgeStyle: 'solid',
@@ -47,14 +46,6 @@ export function readBanner(row: Record<string, any>): BannerDesign {
 
 export const gradientOf = (d: BannerDesign) => `linear-gradient(${d.angle}deg, ${d.left}, ${d.right})`;
 
-export function bannerRow(d: BannerDesign) {
-  return {
-    heading: cleanHtml(d.heading), title: cleanHtml(d.title), description: cleanHtml(d.description), buttonText: d.buttonText.trim(), link: safeLink(d.link) ?? '', headingStyle: d.headingStyle, badgeStyle: d.badgeStyle,
-    bgType: d.bgType, bgColor: d.bgColor, bgGradient: gradientOf(d), imageUrl: d.imageUrl || null, canvasBgFilter: d.bgFilter, bgGradientOverlay: d.shade,
-    headingPos: d.places.heading, titlePos: d.places.title, descPos: d.places.desc, buttonPos: d.places.button, overlays: d.stickers, overlayImageUrl: null, version: 2,
-  };
-}
-
 const TAGS = /^<(\/?)(b|i|u|strong|em|br|div|p|span)\b[^>]*>$/i;
 const TEXT_COLOR = /[\s;"']color:\s*(#[0-9a-f]{3,8}|rgb\([\d\s,]+\)|[a-z]+)/i;
 /** Hanya tebal, miring, garis bawah, baris baru, dan warna teks. Semua atribut lain dibuang. */
@@ -75,11 +66,3 @@ export function safeLink(link: string | null | undefined): string | null {
   const full = /^https?:\/\//i.test(text) ? text : /^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(text) ? `https://${text}` : '';
   try { return full ? new URL(full).href : null; } catch { return null; }
 }
-
-// ── Riwayat urungkan ─────────────────────────────────────────
-export interface Timeline<T> { past: T[]; now: T; next: T[]; tag?: string }
-/** Perubahan beruntun dengan `tag` sama, misalnya satu geseran, menjadi satu langkah. */
-export const change = <T>(t: Timeline<T>, now: T, tag?: string): Timeline<T> =>
-  tag && tag === t.tag ? { ...t, now, next: [] } : { past: [...t.past.slice(-49), t.now], now, next: [], tag };
-export const undo = <T>(t: Timeline<T>): Timeline<T> => (t.past.length ? { past: t.past.slice(0, -1), now: t.past[t.past.length - 1], next: [t.now, ...t.next] } : t);
-export const redo = <T>(t: Timeline<T>): Timeline<T> => (t.next.length ? { past: [...t.past, t.now], now: t.next[0], next: t.next.slice(1) } : t);

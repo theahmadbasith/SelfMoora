@@ -205,16 +205,13 @@ export default function CustomerApp() {
       const now = Date.now();
       // Cegah suara diputar dalam 4 seconds pertama setelah mount (startup grace period)
       if (now - audioMountTime < 4000) {
-        console.log('[Audio] Suppressed play during startup grace period');
         return;
       }
       if (now - lastPlayedTime < 5000) {
-        console.log('[Audio] Suppressed duplicate play within 5 seconds');
         return;
       }
       lastPlayedTime = now;
 
-      console.log('[Audio] Triggering ready notification sound');
       notifAudio.currentTime = 0;
       siapAudio.currentTime = 0;
 

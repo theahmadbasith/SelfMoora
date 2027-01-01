@@ -16,7 +16,6 @@ let state: State = { status: 'loading', message: '', outlets: [], tables: {}, sa
 const listeners = new Set<() => void>();
 const set = (patch: Partial<State>) => { state = { ...state, ...patch }; listeners.forEach(l => l()); };
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
-export const getState = () => state;
 export const useStore = <T,>(select: (s: State) => T): T => useSyncExternalStore(subscribe, () => select(state));
 
 const camel = (v: any): any => {
