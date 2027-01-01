@@ -26,7 +26,7 @@ export default function GlobalReadyAlert({ storeSettings }: GlobalReadyAlertProp
       lastStatus.current.set(tx.id, now);
       if (before === undefined || before === now || now !== 'siap') continue;
       (window as any).playReadyNotificationSound?.();
-      // Server mengirim WhatsApp dan notifikasi sekali saja, walau POS juga memintanya.
+      // Server mengirim notifikasi sekali saja, walau POS juga memintanya.
       askReadyNotice(tx.id).catch(e => console.warn('[siap]', e.message));
       setActiveReadyTx(tx);
     }

@@ -52,7 +52,6 @@ export interface CheckoutViewProps {
   totals: BillTotals;
   cart: CartItem[];
   customerName?: string | null;
-  customerPhone?: string;
   setFinalOrderData: (data: any) => void;
   setCart: React.Dispatch<React.SetStateAction<CartItem[]>> | ((cart: CartItem[]) => void);
   tableNumber?: string | number;
@@ -279,7 +278,6 @@ export default function CheckoutView({
   setView, 
   cart, 
   customerName, 
-  customerPhone, 
   setFinalOrderData, 
   setCart, 
   tableNumber, 
@@ -473,7 +471,7 @@ export default function CheckoutView({
   const submit = async () => {
     attemptId.current ??= crypto.randomUUID();
     return placeOrder({
-      id: attemptId.current, customerName: customerName ?? '', customerPhone: customerPhone ?? '', table: String(tableNumber ?? ''),
+      id: attemptId.current, customerName: customerName ?? '', table: String(tableNumber ?? ''),
       methodId: String(selectedMethod.id), voucherCode: appliedVoucher?.code, expectedTotal: finalTotal, cart,
     });
   };

@@ -47,8 +47,6 @@ export async function createOrder(db: Firestore, body: any) {
   if (outlet.self_order_open === false) throw new ApiError(409, 'Outlet sedang tidak menerima pesanan. Silakan pesan di kasir.');
   const name = text(body.customerName, 60);
   if (!name) throw new ApiError(400, 'Nama pemesan wajib diisi.');
-  const phone = String(body.customerPhone ?? '').replace(/\D/g, '').slice(0, 16);
-  if (outlet.ask_whatsapp === true && phone.length < 9) throw new ApiError(400, 'Nomor WhatsApp wajib diisi.');
 
   const ids = [...new Set(wanted.map(w => w.productId))];
   const code = text(body.voucherCode, 40).toUpperCase();
@@ -120,7 +118,7 @@ export async function createOrder(db: Firestore, body: any) {
       payment_method_id: method?.id ?? 'split', payment_method_name: label, payment_channel: channel, payment_amount: 0, payments: [], change: 0,
       split: split ? split.map((amount, i) => ({ amount, method: body.split[i]?.method === 'tunai' ? 'tunai' : 'qris' })) : null,
       status: 'belum lunas', kitchen_status: 'pending', needs_kitchen: items.some(i => !skip.has(String(menu.get(i.product_id)!.category_id))),
-      customer_name: name, customer_phone: phone || null, table_number: table, remarks: `Self order, ${label}`, cashier_name: 'Self Order', cashier_id: null,
+      customer_name: name, table_number: table, remarks: `Self order, ${label}`, cashier_name: 'Self Order', cashier_id: null,
       opened_at: now.toISOString(), closed_at: null, items, updated_at: FieldValue.serverTimestamp(),
     };
     tx.create(ref, order);

@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, JSX } from 'react';
-import { X, User, Hash, ArrowRight, UtensilsCrossed, Phone } from 'lucide-react';
-import { useDbQuery } from '@/hooks/db-hooks';
+import { X, User, Hash, ArrowRight, UtensilsCrossed } from 'lucide-react';
 import { parseTableNumber } from '@/lib/utils';
 
 // ==========================================
@@ -10,11 +9,9 @@ import { parseTableNumber } from '@/lib/utils';
 export interface CustomerInfoModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (customerName: string, tableNumber: string, customerPhone: string) => void;
+  onSubmit: (customerName: string, tableNumber: string) => void;
   initialCustomerName?: string;
   initialTableNumber?: string;
-  initialCustomerPhone?: string;
-  storeSettings?: any;
 }
 
 export default function CustomerInfoModal({
@@ -23,17 +20,11 @@ export default function CustomerInfoModal({
   onSubmit,
   initialCustomerName = '',
   initialTableNumber = '',
-  initialCustomerPhone = '',
-  storeSettings,
 }: CustomerInfoModalProps): JSX.Element | null {
   
-  const storeSettingsList = (useDbQuery('storeSettings') as any[]) || [];
-  const settings = storeSettings || storeSettingsList[0] || {};
-  const isWhatsappEnabled = settings?.enableWhatsappNotification === true;
 
   const [customerName, setCustomerName] = useState<string>(initialCustomerName);
   const [tableNumber, setTableNumber] = useState<string>(initialTableNumber);
-  const [customerPhone, setCustomerPhone] = useState<string>(initialCustomerPhone);
   const [isVisible, setIsVisible] = useState<boolean>(false);
   const [shouldRender, setShouldRender] = useState<boolean>(isOpen);
   
@@ -49,7 +40,6 @@ export default function CustomerInfoModal({
       // Set state customer dari initial saat modal dibuka
       setCustomerName(initialCustomerName);
       setTableNumber(initialTableNumber);
-      setCustomerPhone(initialCustomerPhone);
       
       // Memberi sedikit jeda agar DOM ter-render sebelum animasi transisi dimulai
       requestAnimationFrame(() => {
@@ -83,8 +73,7 @@ export default function CustomerInfoModal({
   }, []);
 
   const isNameInvalid = !initialCustomerName.trim() || initialCustomerName.trim().toLowerCase() === 'tamu';
-  const isPhoneInvalid = isWhatsappEnabled && !initialCustomerPhone.trim();
-  const preventClose = isNameInvalid || isPhoneInvalid;
+  const preventClose = isNameInvalid;
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>): void => {
     e.preventDefault();
@@ -93,11 +82,7 @@ export default function CustomerInfoModal({
       alert('Nama pemesan tidak boleh kosong atau "Tamu"!');
       return;
     }
-    if (isWhatsappEnabled && !customerPhone.trim()) {
-      alert('Nomor WhatsApp wajib diisi!');
-      return;
-    }
-    onSubmit(cleanName, tableNumber.trim(), isWhatsappEnabled ? customerPhone.trim() : '');
+    onSubmit(cleanName, tableNumber.trim());
     onClose();
   };
 
@@ -202,51 +187,20 @@ export default function CustomerInfoModal({
             </div>
             {initialTableNumber === 'Bawa Pulang' ? (
               <p className="text-[11px] text-orange-600 dark:text-orange-400 ml-1 font-bold">
-                *Orders Anda akan dicatat sebagai Take Away (Bawa Pulang).
+                Pesanan dicatat sebagai Bawa Pulang.
               </p>
             ) : initialTableNumber ? (
               <p className="text-[11px] text-emerald-600 dark:text-emerald-500 ml-1 font-semibold">
-                *Nomor meja terisi otomatis dari sistem.
+                Nomor meja terisi otomatis dari sistem.
               </p>
             ) : null}
           </div>
-
-          {/* Input WhatsApp Number (Hanya tampil jika diaktifkan di admin) */}
-          {isWhatsappEnabled && (
-            <div className="space-y-1.5 animate-in fade-in slide-in-from-top-2 duration-300">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
-                Nomor WhatsApp Pelanggan
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                  <Phone size={18} />
-                </div>
-                <input
-                  type="tel"
-                  value={customerPhone}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    const cleaned = e.target.value.replace(/\D/g, '');
-                    if (cleaned.length <= 12) {
-                      setCustomerPhone(cleaned);
-                    }
-                  }}
-                  maxLength={12}
-                  placeholder="Cth: 08123456789..."
-                  className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-all"
-                  required={isWhatsappEnabled}
-                />
-              </div>
-              <p className="text-[10px] text-muted-foreground ml-1">
-                *Digunakan untuk mengirim pesan WhatsApp otomatis saat order siap diambil/diantar.
-              </p>
-            </div>
-          )}
 
           {/* Submit Button */}
           <div className="pt-2">
             <button
               type="submit"
-              disabled={!customerName.trim() || customerName.trim().toLowerCase() === 'tamu' || (isWhatsappEnabled && !customerPhone.trim())}
+              disabled={!customerName.trim() || customerName.trim().toLowerCase() === 'tamu'}
               className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
             >
               Lanjut ke menu

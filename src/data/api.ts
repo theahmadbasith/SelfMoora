@@ -18,7 +18,7 @@ export async function request<T = any>(path: string, body?: unknown): Promise<T>
 }
 
 export interface NewOrder {
-  id: string; customerName: string; customerPhone: string; table: string; methodId?: string; voucherCode?: string; expectedTotal: number;
+  id: string; customerName: string; table: string; methodId?: string; voucherCode?: string; expectedTotal: number;
   split?: { amount: number; method: 'qris' | 'tunai' }[];
   cart: { id: string | number; qty: number; notes?: string; selectedVariants?: any[] }[];
 }

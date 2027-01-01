@@ -144,10 +144,6 @@ export default function CustomerApp() {
     if (typeof window !== 'undefined') return localStorage.getItem('moora_customerName') || '';
     return '';
   });
-  const [customerPhone, setCustomerPhone] = useState<string>(() => {
-    if (typeof window !== 'undefined') return localStorage.getItem('moora_customerPhone') || '';
-    return '';
-  });
   const [tableNumber, setTableNumber] = useState<string>(() => {
     if (typeof window !== 'undefined') return localStorage.getItem('moora_tableNumber') || 'Bawa Pulang';
     return 'Bawa Pulang';
@@ -369,10 +365,6 @@ export default function CustomerApp() {
   }, [customerName]);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') localStorage.setItem('moora_customerPhone', customerPhone);
-  }, [customerPhone]);
-
-  useEffect(() => {
     if (typeof window !== 'undefined') localStorage.setItem('moora_tableNumber', tableNumber);
   }, [tableNumber]);
 
@@ -482,32 +474,28 @@ export default function CustomerApp() {
       if (status === 'loading') return;
       const timer = setTimeout(() => {
         const isNameInvalid = !customerName || customerName.trim().toLowerCase() === 'tamu';
-        const isWhatsappEnabled = storeSettings?.enableWhatsappNotification === true;
-        const isPhoneInvalid = isWhatsappEnabled && !customerPhone.trim();
 
-        if (isNameInvalid || isPhoneInvalid) {
+        if (isNameInvalid) {
           setShowCustomerModal(true);
         }
         setView('landing', true);
       }, 1200);
       return () => clearTimeout(timer);
     }
-  }, [viewState, status, customerName, customerPhone, storeSettings, setView]);
+  }, [viewState, status, customerName, setView]);
 
-  // Enforce customer info validation globally (Name must not be empty/Tamu, and WA phone must be present if WA notification is enabled)
+  // Enforce customer info validation globally
   useEffect(() => {
     if (viewState === 'splash' || status !== 'ready') return;
 
     const isNameInvalid = !customerName || customerName.trim().toLowerCase() === 'tamu';
-    const isWhatsappEnabled = storeSettings?.enableWhatsappNotification === true;
-    const isPhoneInvalid = isWhatsappEnabled && !customerPhone.trim();
 
-    if (isNameInvalid || isPhoneInvalid) {
+    if (isNameInvalid) {
       if (!showCustomerModal) {
         setShowCustomerModal(true);
       }
     }
-  }, [viewState, status, customerName, customerPhone, storeSettings, showCustomerModal]);
+  }, [viewState, status, customerName, showCustomerModal]);
 
   // ==========================================
   // Business Logic
@@ -539,10 +527,9 @@ export default function CustomerApp() {
     setTimeout(() => setView('checkout'), 100);
   };
 
-  const handleCustomerInfoSubmit = (name: string, table: string, phone: string) => {
+  const handleCustomerInfoSubmit = (name: string, table: string) => {
     setCustomerName(name);
     setTableNumber(table);
-    setCustomerPhone(phone);
     setShowCustomerModal(false);
   };
 
@@ -634,7 +621,6 @@ export default function CustomerApp() {
             appliedVoucher={appliedVoucher} 
             setAppliedVoucher={setAppliedVoucher}
             customerName={customerName}
-            customerPhone={customerPhone}
             setFinalOrderData={setFinalOrderData as any}
             tableNumber={tableNumber}
             setTableNumber={setTableNumber}
@@ -643,10 +629,10 @@ export default function CustomerApp() {
           />
         )}
         {viewState === 'tracking' && <TrackingView setView={setView} finalOrderData={finalOrderData as any} storeSettings={storeSettings as any} customerName={customerName} />}
-        {viewState === 'others' && <OthersView setView={setView} storeSettings={storeSettings as any} tableNumber={tableNumber} customerName={customerName} customerPhone={customerPhone} setCustomerName={setCustomerName} setCustomerPhone={setCustomerPhone} />}
+        {viewState === 'others' && <OthersView setView={setView} storeSettings={storeSettings as any} tableNumber={tableNumber} customerName={customerName} setCustomerName={setCustomerName} />}
         {viewState === 'history' && <HistoryView setView={setView} customerName={customerName} storeSettings={storeSettings as any} />}
         {viewState === 'success' && <SuccessView setView={setView} finalOrderData={finalOrderData as any} />}
-        {viewState === 'split' && <SplitView setView={setView} cart={cart as any} totals={cartTotal} customerName={customerName} customerPhone={customerPhone} appliedVoucher={appliedVoucher} setFinalOrderData={setFinalOrderData as any} setCart={setCart as any} tableNumber={tableNumber} splitConfig={splitConfig} setSplitConfig={setSplitConfig} />}
+        {viewState === 'split' && <SplitView setView={setView} cart={cart as any} totals={cartTotal} customerName={customerName} appliedVoucher={appliedVoucher} setFinalOrderData={setFinalOrderData as any} setCart={setCart as any} tableNumber={tableNumber} splitConfig={splitConfig} setSplitConfig={setSplitConfig} />}
 
         {/* Modal / Sheet Component */}
         {selectedItem && (
@@ -665,8 +651,6 @@ export default function CustomerApp() {
           onSubmit={handleCustomerInfoSubmit}
           initialCustomerName={customerName}
           initialTableNumber={tableNumber}
-          initialCustomerPhone={customerPhone}
-          storeSettings={storeSettings}
         />
 
         {/* Floating Cart & Navigation */}

@@ -6,6 +6,9 @@ import { startPayment, syncPayments, verifyNotice } from '../../server/midtrans'
 import { cancelOrder, createOrder, publicOrder, recordPayment } from '../../server/orders';
 import { tellReady } from '../../server/ready';
 
+const send = vi.hoisted(() => vi.fn(async (_message: any) => 'terkirim'));
+vi.mock('firebase-admin/messaging', () => ({ getMessaging: () => ({ send }) }));
+
 const db = database();
 const wipe = () => fetch(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${process.env.GCLOUD_PROJECT || 'demo-moora'}/databases/(default)/documents`, { method: 'DELETE' });
 
@@ -20,7 +23,7 @@ beforeEach(async () => {
   await wipe();
   const batch = db.batch();
   batch.set(db.doc('store_settings/s'), { store_name: 'Kedai', enable_tax: false, secret_note: 'internal' });
-  batch.set(db.doc('outlets/o1'), { name: 'Pusat', code: 'PST', self_order_enabled: true, kitchen_enabled: true, tables: ['Lantai 1 - 3'], is_active: true, ask_whatsapp: false });
+  batch.set(db.doc('outlets/o1'), { name: 'Pusat', code: 'PST', self_order_enabled: true, kitchen_enabled: true, tables: ['Lantai 1 - 3'], is_active: true });
   batch.set(db.doc('outlets/o2'), { name: 'Cabang', self_order_enabled: false });
   batch.set(db.doc('categories/c'), { name: 'Minuman' });
   batch.set(db.doc('products/kopi'), { name: 'Kopi', price: 9_000, hpp: 4_000, stock: 0, category_id: 'c', variants: [{ name: 'Ukuran', type: 'single', required: true, options: [{ name: 'Besar', price: 3_000 }, { name: 'Kecil', price: 0 }] }] });
@@ -183,24 +186,15 @@ describe('pembayaran online', () => {
 });
 
 describe('kabar siap', () => {
-  it('WhatsApp terkirim satu kali, dan hanya bila pesanannya memang siap', async () => {
-    const calls: string[] = [];
-    const real = globalThis.fetch;
-    vi.stubGlobal('fetch', async (url: string, init?: any) => {
-      if (!String(url).includes('fonnte')) return real(url, init);
-      calls.push(String(init.body));
-      return new Response(JSON.stringify({ status: true }));
-    });
-    vi.stubEnv('FONNTE_TOKEN', 'tes');
-    await db.doc('outlets/o1').update({ ask_whatsapp: true });
-    const b = body({ customerPhone: '081234567890' });
+  it('notifikasi terkirim satu kali, dan hanya bila pesanannya memang siap', async () => {
+    const b = body();
     await createOrder(db, b);
+    await db.doc(`self_order_private/${b.id}`).set({ token: 'perangkat-pelanggan' }, { merge: true });
     expect(await tellReady(db, b.id)).toBe(false);
     await db.doc(`transactions/${b.id}`).update({ kitchen_status: 'siap' });
     expect(await tellReady(db, b.id)).toBe(true);
     expect(await tellReady(db, b.id)).toBe(false);
-    expect(calls).toHaveLength(1);
-    expect(calls[0]).toContain('6281234567890');
-    vi.unstubAllEnvs();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls[0][0]).toMatchObject({ token: 'perangkat-pelanggan', data: { title: 'Pesanan Anda siap' } });
   });
 });

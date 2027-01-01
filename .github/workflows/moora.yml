@@ -31,7 +31,7 @@ jobs:
       - name: Kunci rahasia tidak ikut ke bundel
         if: matrix.perintah == 'build'
         run: |
-          if grep -rlE 'Mid-server-|PRIVATE KEY-----|private_key_id|fonnte' dist; then echo "::error::Ada kunci atau layanan server di bundel"; exit 1; fi
+          if grep -rlE 'Mid-server-|PRIVATE KEY-----|private_key_id' dist; then echo "::error::Ada kunci atau layanan server di bundel"; exit 1; fi
 
   server:
     name: Server pesanan

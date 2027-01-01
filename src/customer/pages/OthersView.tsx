@@ -33,9 +33,7 @@ interface OthersViewProps {
   storeSettings?: StoreSettings | null;
   tableNumber?: string | number | null;
   customerName?: string | null;
-  customerPhone?: string | null;
   setCustomerName: (name: string) => void;
-  setCustomerPhone: (phone: string) => void;
 }
 
 export default function OthersView({ 
@@ -43,9 +41,7 @@ export default function OthersView({
   storeSettings, 
   tableNumber, 
   customerName,
-  customerPhone,
-  setCustomerName,
-  setCustomerPhone
+  setCustomerName
 }: OthersViewProps) {
   const [showCS, setShowCS] = useState<boolean>(false);
   const [showVouchers, setShowVouchers] = useState<boolean>(false);
@@ -53,15 +49,12 @@ export default function OthersView({
   // States & handlers for profile edit modal
   const [isEditOpen, setIsEditOpen] = useState<boolean>(false);
   const [editName, setEditName] = useState<string>(customerName || '');
-  const [editPhone, setEditPhone] = useState<string>(customerPhone || '');
 
   const storeSettingsList = (useDbQuery('storeSettings') as any[]) || [];
   const settings = storeSettings || storeSettingsList[0] || {};
-  const isWhatsappEnabled = settings?.enableWhatsappNotification === true;
 
   const openEditModal = () => {
     setEditName(customerName || '');
-    setEditPhone(customerPhone || '');
     setIsEditOpen(true);
   };
 
@@ -72,13 +65,8 @@ export default function OthersView({
       toast.error('Nama pemesan tidak boleh kosong atau "Tamu"!');
       return;
     }
-    if (isWhatsappEnabled && !editPhone.trim()) {
-      toast.error('Nomor WhatsApp wajib diisi!');
-      return;
-    }
     
     setCustomerName(cleanName);
-    setCustomerPhone(editPhone.trim());
     setIsEditOpen(false);
     toast.success('Profil berhasil diperbarui!');
   };
@@ -144,27 +132,19 @@ export default function OthersView({
                 <h1 
                   onClick={openEditModal}
                   className="font-extrabold text-xl sm:text-2xl text-slate-900 dark:text-white leading-tight truncate cursor-pointer hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-                  title="Ubah nama atau nomor"
+                  title="Ubah nama"
                 >
                   {customerName || 'Tamu'}
                 </h1>
                 <button 
                   onClick={openEditModal}
                   className="p-1 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors shrink-0"
-                  title="Ubah nama atau nomor"
+                  title="Ubah nama"
                 >
                   <Edit2 size={16} />
                 </button>
               </div>
               
-              {/* WhatsApp details if available */}
-              {customerPhone && (
-                <p className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-0.5 tracking-tight flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                  WA: {customerPhone}
-                </p>
-              )}
-
               {/* Table / Order Type Badge */}
               <div className="flex items-center gap-1.5 mt-2.5 text-slate-600 dark:text-slate-300 text-xs font-medium">
                 {(() => {
@@ -423,7 +403,7 @@ export default function OthersView({
               </div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">Ubah profil</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-                Perbarui nama dan nomor WhatsApp Anda untuk pemesanan.
+                Perbarui nama Anda untuk pemesanan.
               </p>
             </div>
 
@@ -448,42 +428,10 @@ export default function OthersView({
                 </div>
               </div>
 
-              {/* Input WhatsApp Number */}
-              <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">
-                  Nomor WhatsApp
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400 dark:text-slate-500">
-                    <Phone size={18} />
-                  </div>
-                  <input
-                    type="tel"
-                    value={editPhone}
-                    onChange={(e) => {
-                      const cleaned = e.target.value.replace(/\D/g, '');
-                      if (cleaned.length <= 12) {
-                        setEditPhone(cleaned);
-                      }
-                    }}
-                    maxLength={12}
-                    placeholder="Cth: 08123456789..."
-                    className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 dark:focus:border-blue-500 transition-all"
-                    required={isWhatsappEnabled}
-                  />
-                </div>
-                <p className="text-[10px] text-muted-foreground ml-1">
-                  {isWhatsappEnabled 
-                    ? "Wajib diisi untuk menerima notifikasi pesanan siap saji via WhatsApp."
-                    : "Opsional. Digunakan jika notifikasi WhatsApp diaktifkan."
-                  }
-                </p>
-              </div>
-
               <div className="pt-2">
                 <button
                   type="submit"
-                  disabled={!editName.trim() || editName.trim().toLowerCase() === 'tamu' || (isWhatsappEnabled && !editPhone.trim())}
+                  disabled={!editName.trim() || editName.trim().toLowerCase() === 'tamu'}
                   className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
                 >
                   Simpan perubahan
