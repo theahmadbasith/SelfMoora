@@ -1,6 +1,6 @@
 # Moora Self Order
 
-Web pemesanan untuk pelanggan Moora. Pelanggan memindai QR di meja, memilih menu outlet tersebut, membayar, lalu memantau pesanannya. Pesanan langsung masuk ke kasir dan dapur di [Moora POS](https://github.com/ngabbass/Moora).
+Web pemesanan untuk pelanggan Moora. Pelanggan memindai QR di meja, memilih menu outlet tersebut, membayar, lalu memantau pesanannya. Pesanan langsung masuk ke kasir dan dapur di [Moora POS](https://github.com/theahmadbasith/Moora).
 
 ## Cara kerja
 
