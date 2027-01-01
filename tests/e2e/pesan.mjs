@@ -41,7 +41,7 @@ try {
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  const shot = name => page.screenshot({ path: `${out}/${name}.png` });
+  const shot = async name => { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${name}.png` }); };
 
   await page.goto(`${base}/?outlet=o1&table=${encodeURIComponent(TABLE)}`);
   await page.getByPlaceholder(/budi/i).first().fill('Sari');

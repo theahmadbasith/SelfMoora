@@ -17,6 +17,7 @@ export function api(methods: Record<string, Work>) {
       return res.status(200).json(result ?? { ok: true });
     } catch (e) {
       res.setHeader('Cache-Control', 'no-store');
+      res.removeHeader('Vercel-CDN-Cache-Control');
       if (e instanceof ApiError) return res.status(e.status).json({ error: e.message });
       console.error('[api]', e);
       return res.status(500).json({ error: 'Server sedang bermasalah. Coba lagi.' });
