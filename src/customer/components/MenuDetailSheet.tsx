@@ -277,7 +277,7 @@ export default function MenuDetailSheet({ item, hideImage = false, onClose, onAd
                 disabled={!isReady}
                 className="flex-1 rounded-2xl py-3.5 font-bold text-primary bg-primary/10 hover:bg-primary/15 active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                + Cart
+                + Keranjang
               </button>
               <button 
                 onClick={handleDirectBuy}

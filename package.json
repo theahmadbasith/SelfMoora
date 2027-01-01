@@ -10,7 +10,8 @@
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.server.json",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:server": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-moora \"vitest run --config vitest.server.config.ts\""
+    "test:server": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-moora \"vitest run --config vitest.server.config.ts\"",
+    "test:e2e": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-moora \"node tests/e2e/pesan.mjs\""
   },
   "dependencies": {
     "@radix-ui/react-alert-dialog": "^1.1.14",
@@ -51,7 +52,8 @@
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",
     "vite": "^8.0.13",
-    "vitest": "^4.1.6"
+    "vitest": "^4.1.6",
+    "playwright": "^1.50.0"
   },
   "engines": {
     "node": ">=22"

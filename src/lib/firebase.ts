@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from 'firebase/app';
-import { getFirestore } from 'firebase/firestore';
+import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 
 export const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -11,3 +11,8 @@ export const firebaseConfig = {
 };
 export const app = getApps()[0] ?? initializeApp(firebaseConfig);
 export const db = getFirestore(app);
+
+if (import.meta.env.DEV && import.meta.env.VITE_FIRESTORE_EMULATOR) {
+  const [host, port] = String(import.meta.env.VITE_FIRESTORE_EMULATOR).split(':');
+  connectFirestoreEmulator(db, host, Number(port));
+}

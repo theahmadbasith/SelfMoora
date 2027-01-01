@@ -35,6 +35,7 @@ npm run typecheck
 npm run lint
 npm test             # rumus harga
 npm run test:server  # butuh Java 21, memakai emulator Firestore
+npm run test:e2e     # alur pelanggan di browser, hasil gambar di hasil-e2e/
 npm run build
 ```
 

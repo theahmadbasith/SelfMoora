@@ -1,0 +1,132 @@
+/* Alur pelanggan dari pindai QR sampai pesanan siap, memakai emulator Firestore. Jalankan: npm run test:e2e */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
+import { getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore } from 'firebase-admin/firestore';
+import { chromium } from 'playwright';
+
+assert(process.env.FIRESTORE_EMULATOR_HOST, 'Hanya boleh jalan dengan emulator.');
+const out = 'hasil-e2e';
+mkdirSync(out, { recursive: true });
+if (!getApps().length) initializeApp({ projectId: 'demo-moora' });
+const db = getFirestore();
+const TABLE = 'Teras - 7';
+const seed = {
+  'store_settings/s': { store_name: 'Kedai Moora', enable_tax: true, tax_percentage: 10, receipt_footer: 'Terima kasih' },
+  'outlets/o1': { name: 'Outlet Pusat', code: 'PST', address: 'Jl. Melati 1', phone: '081200000000', self_order_enabled: true, kitchen_enabled: true, tables: [TABLE], is_active: true, self_order_theme: 'standar' },
+  'outlets/o2': { name: 'Outlet Cabang', self_order_enabled: true, is_active: true, address: 'Jl. Mawar 2' },
+  'outlets/mati': { name: 'Outlet Mati', self_order_enabled: false },
+  'categories/c': { name: 'Minuman', order: 1 }, 'categories/m': { name: 'Makanan', order: 2 },
+  'products/teh': { name: 'Es Teh Manis', price: 8000, hpp: 2000, stock: 20, category_id: 'c' },
+  'products/kopi': { name: 'Kopi Susu', price: 18000, hpp: 7000, stock: 20, category_id: 'c', variants: [{ name: 'Ukuran', type: 'single', required: true, options: [{ name: 'Reguler', price: 0 }, { name: 'Besar', price: 4000 }] }] },
+  'products/nasi': { name: 'Nasi Goreng Kampung', price: 25000, hpp: 12000, stock: 0, category_id: 'm' },
+  'products/mie': { name: 'Mie Godog', price: 22000, hpp: 9000, stock: 3, category_id: 'm' },
+  'payment_methods/tunai': { name: 'Tunai', category: 'tunai', provider: 'manual', sort_order: 1 },
+  'payment_methods/qris': { name: 'QRIS', category: 'qris', provider: 'midtrans', sort_order: 2 },
+  'vouchers/v': { code: 'HEMAT', type: 'nominal', value: 2000, is_active: true },
+};
+await Promise.all(Object.entries(seed).map(([path, data]) => db.doc(path).set(data)));
+
+const web = spawn('npx', ['vite', '--port', '8090', '--strictPort'], {
+  stdio: 'inherit', detached: true,
+  env: { ...process.env, GCLOUD_PROJECT: 'demo-moora', VITE_FIREBASE_PROJECT_ID: 'demo-moora', VITE_FIREBASE_API_KEY: 'tes', VITE_FIREBASE_APP_ID: 'tes', VITE_FIRESTORE_EMULATOR: process.env.FIRESTORE_EMULATOR_HOST },
+});
+const base = 'http://localhost:8090';
+let browser;
+try {
+  for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 500)); }
+  browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'id-ID' });
+  page.setDefaultTimeout(15_000);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  const shot = name => page.screenshot({ path: `${out}/${name}.png` });
+
+  await page.goto(`${base}/?outlet=o1&table=${encodeURIComponent(TABLE)}`);
+  await page.getByPlaceholder(/budi/i).first().fill('Sari');
+  await shot('1-data-pemesan');
+  await page.locator('form button[type=submit]').click();
+  await page.getByText('Kedai Moora').first().waitFor();
+  await page.waitForTimeout(800);
+  await shot('2-beranda');
+
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
+  await page.getByRole('button', { name: 'Tambah Es Teh Manis' }).click();
+  await page.getByText('Kopi Susu').first().click();
+  await page.getByText('Besar').first().click();
+  await shot('3-varian');
+  await page.getByRole('button', { name: '+ Keranjang' }).click();
+  await page.waitForTimeout(600);
+  await shot('4-menu');
+  await page.getByRole('button', { name: /Checkout/ }).click();
+  await page.getByPlaceholder('Masukkan kode voucher').fill('hemat');
+  await page.getByRole('button', { name: 'Terapkan' }).click();
+  await page.getByText('Voucher HEMAT Aktif').waitFor();
+  await page.getByText('Pilih cara bayar').click();
+  await page.getByText('Tunai', { exact: true }).last().click();
+  await page.waitForTimeout(600);
+  const confirm = page.getByRole('button', { name: /gunakan|pilih metode|konfirmasi|simpan/i });
+  if (await confirm.count()) await confirm.last().click();
+  await page.waitForTimeout(500);
+  await shot('5-checkout');
+  await page.getByRole('button', { name: /Pesan sekarang/ }).click();
+  await page.getByText('Pesanan tercatat').waitFor();
+  await shot('6-tercatat');
+
+  const [saved] = (await db.collection('transactions').get()).docs.map(d => d.data());
+  // (8.000 + 18.000 + 4.000 - 2.000) + pajak 10%
+  assert.equal(saved.total, 30800);
+  assert.equal(saved.table_number, TABLE);
+  assert.equal(saved.items.length, 2);
+  assert.equal((await db.doc('products/teh').get()).get('stock'), 19);
+
+  const kasir = async patch => {
+    await db.doc(`transactions/${saved.id}`).update(patch);
+    await db.doc(`self_order_status/${saved.id}`).set({ outlet_id: 'o1', status: patch.status ?? 'lunas', kitchen_status: patch.kitchen_status });
+  };
+  await page.getByRole('button', { name: /Lacak pesanan/ }).click();
+  await page.getByText('Bayar di kasir').first().waitFor();
+  await shot('7-menunggu');
+  await kasir({ status: 'lunas', kitchen_status: 'dimasak', payment_amount: 30800 });
+  await page.getByText('Sedang Dimasak').waitFor({ timeout: 10_000 });
+  await shot('8-dimasak');
+  await kasir({ kitchen_status: 'siap' });
+  await page.getByText('Pesanan siap!').waitFor({ timeout: 10_000 });
+  await shot('9-siap');
+  await page.getByRole('button', { name: 'Tutup' }).last().click();
+
+  await page.getByRole('button', { name: 'Profil' }).click();
+  await page.getByRole('button', { name: /Panggil pelayan/ }).click();
+  await page.getByText('Pelayan sudah dipanggil').waitFor();
+  await shot('10-lainnya');
+  assert.equal((await db.collection('waiter_calls').get()).docs[0].get('table'), TABLE);
+  await page.getByRole('button', { name: /Riwayat pesanan/ }).click();
+  await page.getByText(saved.receipt_number).first().waitFor();
+  await shot('11-riwayat');
+
+  for (const theme of ['neobrutalism', 'glashmorphism', 'claymorphism']) {
+    await db.doc('outlets/o1').update({ self_order_theme: theme });
+    await page.goto(`${base}/?outlet=o1&view=menu`);
+    await page.locator(`html[data-theme=${theme}]`).waitFor();
+    await page.waitForTimeout(900);
+    await shot(`12-tema-${theme}`);
+  }
+
+  await page.goto(`${base}/?outlet=mati&view=landing`);
+  await page.getByText('Menu belum bisa dibuka').waitFor();
+  await shot('13-outlet-mati');
+  await page.getByRole('button', { name: 'Pilih outlet' }).click();
+  await page.getByText('Outlet Cabang').waitFor();
+  await shot('14-pilih-outlet');
+
+  assert.deepEqual(errors, []);
+  console.log('Alur pelanggan berhasil.');
+} catch (e) {
+  const page = browser?.contexts()[0]?.pages()[0];
+  await page?.screenshot({ path: `${out}/gagal.png` }).catch(() => {});
+  throw e;
+} finally {
+  await browser?.close();
+  process.kill(-web.pid);
+}

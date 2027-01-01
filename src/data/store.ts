@@ -59,7 +59,8 @@ const putOrders = (rows: any[]) => {
   for (const r of rows) byId.set(r.id, asOrder(r));
   const next = [...byId.values()];
   if (!state.ordersLoaded || JSON.stringify(next) !== JSON.stringify(state.tables.transactions ?? [])) set({ ordersLoaded: true, tables: { ...state.tables, transactions: next } });
-  void watch();
+  // Tanpa koneksi langsung, pembaruan tiap 30 detik tetap berjalan.
+  watch().catch(e => console.warn('[status]', e.message));
 };
 
 export async function loadOrders() {
