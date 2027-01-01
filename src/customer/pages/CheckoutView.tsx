@@ -554,7 +554,7 @@ export default function CheckoutView({
                 setPromoCode(e.target.value.toUpperCase()); 
                 setPromoError(''); 
               }}
-              className="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:ring-1 outline-none transition-all"
+              className="min-w-0 flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm font-semibold text-slate-900 dark:text-white placeholder-slate-400 focus:border-blue-500 focus:ring-1 outline-none transition-all"
             />
             <button
               onClick={handleApplyPromo}

@@ -60,15 +60,16 @@ describe('membuat pesanan', () => {
     expect(JSON.stringify(publicOrder(order))).not.toMatch(/hpp|profit/);
   });
   it('nomor WhatsApp dicatat hanya bila outlet memintanya, dan tidak dikirim balik', async () => {
-    expect((await createOrder(db, body({ whatsapp: '0812 3456 789' }))).whatsapp).toBeNull();
+    const one = [{ productId: 'kopi', quantity: 1, variants: [{ groupName: 'Ukuran', optionName: 'Kecil' }] }];
+    expect((await createOrder(db, body({ items: one, whatsapp: '0812 3456 789' }))).whatsapp).toBeNull();
     await db.doc('outlets/o1').update({ ask_whatsapp: 'wajib' });
-    await expect(createOrder(db, body())).rejects.toThrow('wajib');
-    await expect(createOrder(db, body({ whatsapp: '12' }))).rejects.toThrow('belum benar');
-    const order = await createOrder(db, body({ whatsapp: '0812 3456 789' }));
+    await expect(createOrder(db, body({ items: one }))).rejects.toThrow('wajib');
+    await expect(createOrder(db, body({ items: one, whatsapp: '12' }))).rejects.toThrow('belum benar');
+    const order = await createOrder(db, body({ items: one, whatsapp: '0812 3456 789' }));
     expect(order.whatsapp).toBe('628123456789');
     expect(publicOrder(order)).not.toHaveProperty('whatsapp');
     await db.doc('outlets/o1').update({ ask_whatsapp: 'opsional' });
-    expect((await createOrder(db, body())).whatsapp).toBeNull();
+    expect((await createOrder(db, body({ items: one }))).whatsapp).toBeNull();
   });
   it('pengiriman ulang tidak membuat pesanan ganda', async () => {
     const b = body();
