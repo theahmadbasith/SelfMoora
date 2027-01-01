@@ -249,7 +249,7 @@ export default function CustomerInfoModal({
               disabled={!customerName.trim() || customerName.trim().toLowerCase() === 'tamu' || (isWhatsappEnabled && !customerPhone.trim())}
               className="w-full flex items-center justify-center gap-2 bg-blue-600 text-white font-semibold py-4 rounded-2xl shadow-lg shadow-blue-600/20 hover:bg-blue-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100"
             >
-              Next ke Menu
+              Lanjut ke menu
               <ArrowRight size={18} />
             </button>
           </div>

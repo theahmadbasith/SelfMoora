@@ -201,7 +201,7 @@ export default function SplitBillModal({
           {/* Total Tagihan Summary Box */}
           <div className="bg-blue-50/50 dark:bg-blue-900/10 p-5 rounded-2xl border border-blue-100 dark:border-blue-900/30 text-center shadow-sm">
             <p className="text-[11px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-widest mb-1">
-              Total bayarment
+              Total pembayaran
             </p>
             <p className="text-3xl font-black text-slate-900 dark:text-white tracking-tight">
               {FORMAT_IDR(finalTotal)}
@@ -263,7 +263,7 @@ export default function SplitBillModal({
             <div className="p-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 animate-in fade-in slide-in-from-top-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-[11px] font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
-                  Atur Portion Pembayaran
+                  Atur bagian pembayaran
                 </h4>
                 <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded">
                   Geser Batas

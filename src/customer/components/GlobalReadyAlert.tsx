@@ -112,7 +112,7 @@ export default function GlobalReadyAlert({ storeSettings }: GlobalReadyAlertProp
           </div>
 
           <h2 className="text-2xl font-black text-white tracking-tight flex items-center justify-center gap-2">
-            Orders Ready! <PartyPopper size={24} className="text-yellow-300" />
+            Pesanan siap! <PartyPopper size={24} className="text-yellow-300" />
           </h2>
           <p className="text-white/80 text-sm mt-1 font-medium">
             {isAmbil

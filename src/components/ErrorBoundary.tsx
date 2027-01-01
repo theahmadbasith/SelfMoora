@@ -92,7 +92,7 @@ ${errorInfo?.componentStack || 'No component stack available'}
               <div className="space-y-2">
                 <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
                   <Terminal className="w-3.5 h-3.5" />
-                  Ringkasan Eror
+                  Ringkasan kesalahan
                 </h3>
                 <div className="bg-red-950/20 border-l-4 border-l-red-500 border-y border-r border-y-red-900/30 border-r-red-900/30 rounded-r-lg p-4 font-mono text-sm md:text-base font-bold text-red-400 break-words select-text">
                   {error?.message || 'Kesalahan tidak dikenal'}

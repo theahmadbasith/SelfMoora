@@ -376,7 +376,7 @@ export default function LandingView({
 
         {/* Quick Categories */}
         <div>
-          <h3 className="font-extrabold text-lg tracking-tight mb-2.5 text-slate-900 dark:text-white">Kategori Selectan</h3>
+          <h3 className="font-extrabold text-lg tracking-tight mb-2.5 text-slate-900 dark:text-white">Kategori Pilihan</h3>
           <div className="flex space-x-3.5 overflow-x-auto pb-3 custom-scrollbar-hide" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             {categories.map((cat) => (
               <button 

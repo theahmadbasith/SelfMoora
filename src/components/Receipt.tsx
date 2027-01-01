@@ -272,7 +272,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
             {isPaidTx ? (
               <>
                 <CheckCircle2 className="text-emerald-500 w-6 h-6" />
-                Payment Successful
+                Pembayaran berhasil
               </>
             ) : (
               <>
@@ -395,7 +395,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
                     )}
                     {tableVal && (
                       <>
-                        <span>Table/Tipe</span>
+                        <span>Meja/Tipe</span>
                         <span>: {formatReceiptTable(tableVal)}</span>
                       </>
                     )}
@@ -543,7 +543,7 @@ async function loadHtml2Canvas(): Promise<typeof import('html2canvas').default> 
                   )}
                   {tableVal && (
                     <div className="flex justify-between">
-                      <span className="opacity-60">Table/Tipe</span>
+                      <span className="opacity-60">Meja/Tipe</span>
                       <span>{formatReceiptTable(tableVal)}</span>
                     </div>
                   )}

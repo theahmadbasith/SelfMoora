@@ -140,7 +140,7 @@ export default function MenuDetailSheet({ item, hideImage = false, onClose, onAd
               ) : (
                 <div className="flex flex-col items-center justify-center text-slate-400 gap-2">
                   <ImageIcon size={48} strokeWidth={1} />
-                  <span className="text-sm font-medium">No foto</span>
+                  <span className="text-sm font-medium">Tanpa foto</span>
                 </div>
               )}
               <div className="absolute top-0 left-0 w-full h-24 bg-gradient-to-b from-black/50 to-transparent pointer-events-none" />
