@@ -4,8 +4,8 @@
   "description": "Self-order menu digital untuk pelanggan - Pesan makanan dan minuman langsung dari meja.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#3B82F6",
+  "background_color": "#FFFFFF",
+  "theme_color": "#0670E8",
   "orientation": "portrait",
   "lang": "id",
   "scope": "/",
@@ -17,12 +17,14 @@
     {
       "src": "/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/logo.svg",

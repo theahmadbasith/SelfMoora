@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Moora POS"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1C93FF"/><stop offset="1" stop-color="#0A63D6"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#g)"/><path d="M150 366V172a14 14 0 0 1 25-8.500l81 106 81-106a14 14 0 0 1 25 8.500v194" fill="none" stroke="#fff" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <title>Moora</title>
+  <defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="92" y1="74" x2="1050" y2="1060"><stop offset="0" stop-color="#1A95FF"/><stop offset="1" stop-color="#0670E8"/></linearGradient></defs>
+  <rect x="0" y="0" width="600" height="600" rx="130" fill="#FFFFFF"/>
+  <g fill="url(#bg)" transform="translate(91.94 100) scale(.3663)">
+    <path d="M92,140C92,105 125,74 165,74C188,74 207,83 222,98L460,333L695,98C712,82 733,74 758,74C796,74 830,95 847,127L1050,518H928Q917,518 912,509L892,468Q885,454 870,454H647L693,365Q700,351 716,351H820Q834,351 828,339L766,222Q759,210 749,210Q740,210 732,218L525,428C505,450 486,461 460,461C433,461 416,450 397,430L222,256Q212,247 212,262V518H132C108,518 92,500 92,474Z"/>
+    <path d="M92,586Q92,575 105,575H199Q212,575 213,590C222,715 305,800 416,800H705C820,800 908,715 915,590Q917,575 930,575H1033Q1046,575 1045,586C1038,768 890,908 705,908H416C238,908 95,766 92,586Z"/>
+    <rect x="399" y="594" width="338" height="47" rx="23.5"/>
+    <rect x="399" y="681" width="338" height="47" rx="23.5"/>
+    <circle cx="389" cy="998" r="61"/>
+    <circle cx="747" cy="998" r="61"/>
+  </g>
+</svg>

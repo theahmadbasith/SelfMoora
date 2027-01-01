@@ -29,6 +29,7 @@ interface SplitViewProps {
   cart: CartItem[];
   totals: any;
   customerName?: string | null;
+  customerPhone?: string;
   appliedVoucher?: any;
   setFinalOrderData: (data: any) => void;
   setCart: (cart: CartItem[]) => void;
@@ -54,6 +55,7 @@ export default function SplitView({
   setView, 
   cart, 
   customerName, 
+  customerPhone,
   appliedVoucher,
   setFinalOrderData, 
   setCart, 
@@ -93,7 +95,7 @@ export default function SplitView({
     started.current = true;
     setIsProcessing(true);
     placeOrder({
-      id: crypto.randomUUID(), customerName: customerName ?? '', table: String(tableNumber ?? ''), voucherCode: appliedVoucher?.code,
+      id: crypto.randomUUID(), customerName: customerName ?? '', whatsapp: customerPhone, table: String(tableNumber ?? ''), voucherCode: appliedVoucher?.code,
       expectedTotal: splitConfig.splits.reduce((sum, s) => sum + s.amount, 0), cart, split: splitConfig.splits.map(s => ({ amount: s.amount, method: s.paymentMethod })),
     }).then(created => {
       sessionStorage.setItem('moora_split_tx_id', created.id);

@@ -54,6 +54,8 @@ export interface CheckoutViewProps {
   totals: BillTotals;
   cart: CartItem[];
   customerName?: string | null;
+  customerPhone?: string;
+  onEditCustomer: () => void;
   setFinalOrderData: (data: any) => void;
   setCart: React.Dispatch<React.SetStateAction<CartItem[]>> | ((cart: CartItem[]) => void);
   tableNumber?: string | number;
@@ -98,11 +100,11 @@ export const getPaymentLogoSrc = (pm: any): string | null => {
   if (key.includes('dana')) return '/ico/dana.svg';
   if (key.includes('shopeepay') || key.includes('shopee')) return '/ico/shopeepay.svg';
   if (key.includes('linkaja') || key.includes('link aja')) return '/ico/linkaja.svg';
+  if (pm.provider === 'midtrans' && !['transfer', 'e-wallet', 'ewallet', 'tunai'].includes(category)) return '/ico/midtrans.svg';
   if (category === 'lainnya' || key.includes('lain')) return '/ico/lainnya.svg';
   if (category === 'transfer' || key.includes('transfer')) return '/ico/transfer.svg';
   if (category === 'ewallet' || key.includes('e-wallet') || key.includes('ewallet')) return '/ico/ewallet.svg';
   if (category === 'tunai' || key.includes('tunai') || key.includes('cash')) return '/ico/tunai.svg';
-  if (pm.provider === 'midtrans') return '/ico/lainnya.svg';
 
   return null;
 };
@@ -130,9 +132,9 @@ export const PaymentLogoBlock = React.memo(({ src, alt, IconComponent, isSelecte
 });
 PaymentLogoBlock.displayName = 'PaymentLogoBlock';
 
-const OrderInfoBlock = ({ customerName, place, places, setPlace }: { customerName?: string | null; place: string; places: string[]; setPlace: (place: string) => void }) => (
+const OrderInfoBlock = ({ customerName, onEdit, place, places, setPlace }: { customerName?: string | null; onEdit: () => void; place: string; places: string[]; setPlace: (place: string) => void }) => (
   <div className="space-y-3 bg-white p-5 dark:bg-slate-900">
-    <p className="text-sm text-slate-500 dark:text-slate-400">Atas nama <b className="text-slate-900 dark:text-white">{customerName || 'Tamu'}</b></p>
+    <p className="flex items-center justify-between gap-3 text-sm text-slate-500 dark:text-slate-400"><span className="min-w-0 truncate">Atas nama <b className="text-slate-900 dark:text-white">{customerName || 'Tamu'}</b></span><button type="button" onClick={onEdit} className="-my-2 min-h-11 px-2 font-bold text-blue-600 dark:text-blue-400">Ubah data</button></p>
     <PlacePicker options={places} value={place} onChange={setPlace} />
   </div>
 );
@@ -235,6 +237,8 @@ export default function CheckoutView({
   setView, 
   cart, 
   customerName, 
+  customerPhone,
+  onEditCustomer,
   setFinalOrderData, 
   setCart, 
   tableNumber, 
@@ -270,6 +274,7 @@ export default function CheckoutView({
 
   // Fetching Data Master
   const dbPaymentMethods = useDbQuery<any>('paymentMethods') || [];
+  const vouchers = useDbQuery<any>('vouchers');
   const storeSettingsList = useDbQuery<any>('storeSettings') || [];
   const storeSettings = storeSettingsList[0];
 
@@ -414,23 +419,26 @@ export default function CheckoutView({
   // HANDLERS (Aksi & Interaksi Data)
   // ============================================================================
 
+  const applyVoucher = (voucher: any) => {
+    if (!orderTotals(lines, voucher).discount) return setPromoError('Promo ini tidak berlaku untuk menu di keranjang Anda.');
+    setAppliedVoucher?.(voucher);
+    toast.success(`Promo ${voucher.code} berhasil diterapkan.`);
+    setPromoError('');
+    setPromoCode('');
+  };
   const handleApplyPromo = async () => {
     if (!promoCode.trim()) return setPromoError('Masukkan kode promo terlebih dahulu.');
     try {
       const { voucher } = await findVoucher(promoCode.trim());
-      const found = { ...voucher, applicableProductIds: voucher.applicable_product_ids ?? [] };
-      if (!orderTotals(lines, found).discount) return setPromoError('Promo ini tidak berlaku untuk menu di keranjang Anda.');
-      setAppliedVoucher?.(found);
-      toast.success(`Promo ${found.code} berhasil diterapkan.`);
-      setPromoError('');
-      setPromoCode('');
+      applyVoucher({ ...voucher, applicableProductIds: voucher.applicable_product_ids ?? [] });
     } catch (e) { setPromoError((e as Error).message); }
   };
+  const offers = vouchers.filter(v => v.code !== appliedVoucher?.code).map(v => ({ ...v, saving: orderTotals(lines, v).discount })).sort((a, b) => b.saving - a.saving);
 
   const submit = async () => {
     attemptId.current ??= crypto.randomUUID();
     return placeOrder({
-      id: attemptId.current, customerName: customerName ?? '', table: String(tableNumber ?? ''),
+      id: attemptId.current, customerName: customerName ?? '', whatsapp: customerPhone, table: String(tableNumber ?? ''),
       methodId: String(selectedMethod.id), voucherCode: appliedVoucher?.code, expectedTotal: finalTotal, cart,
     });
   };
@@ -525,7 +533,7 @@ export default function CheckoutView({
       {/* 2. Body Scrollable */}
       <div className="flex-1 flex flex-col pb-6">
         
-        <OrderInfoBlock customerName={customerName} place={String(tableNumber ?? '')} places={places} setPlace={setTableNumber} />
+        <OrderInfoBlock customerName={customerName} onEdit={onEditCustomer} place={String(tableNumber ?? '')} places={places} setPlace={setTableNumber} />
         <SectionSpacer />
 
         <CartItemListBlock cart={cart} updateCartQty={updateCartQty} onAddMore={() => setView('menu')} />
@@ -557,6 +565,14 @@ export default function CheckoutView({
           </div>
           {promoError && <p className="text-[11px] font-bold text-red-500 mt-2 ml-1">{promoError}</p>}
           
+          {offers.length > 0 && <ul aria-label="Voucher tersedia" className="mt-4 space-y-2">{offers.map(v => (
+            <li key={v.id} className="flex items-center gap-3 rounded-xl border border-dashed border-blue-300 p-3 dark:border-blue-800">
+              <TicketPercent size={22} className="shrink-0 text-blue-600 dark:text-blue-400" />
+              <div className="min-w-0 flex-1"><p className="text-sm font-bold text-slate-900 dark:text-white">Potongan {v.type === 'percentage' ? `${v.value}%` : FORMAT_IDR(v.value)}</p><p className="text-xs text-slate-500 dark:text-slate-400">{[v.code, v.applicableProductIds?.length && 'menu tertentu', v.validUntil && `sampai ${new Date(v.validUntil).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })}`].filter(Boolean).join(', ')}</p></div>
+              <button type="button" disabled={!v.saving} onClick={() => applyVoucher(v)} className="h-11 shrink-0 rounded-xl bg-blue-600 px-4 text-sm font-bold text-white disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-400">{v.saving ? 'Pakai' : 'Belum bisa'}</button>
+            </li>
+          ))}</ul>}
+
           {appliedVoucher && (
             <div className="mt-4 p-3.5 bg-blue-50 dark:bg-blue-900/20 rounded-xl border border-blue-100 dark:border-blue-800/50 flex items-center justify-between">
               <div className="flex items-center gap-2.5 text-blue-700 dark:text-blue-400">

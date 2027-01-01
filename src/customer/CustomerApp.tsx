@@ -1,3 +1,5 @@
+import { closeSplash, nameSplash, splashLeft } from '@/lib/splash';
+import type { AskPhone } from '../../shared/phone';
 import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { ShoppingBag, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
@@ -17,7 +19,6 @@ import { useThemeColor } from '@/hooks/use-theme-color';
 // MenuDetailSheet, dan CustomerInfoModal di-lazy-load: pelanggan yang baru membuka
 // aplikasi hanya butuh splash lalu landing, jadi memuat semuanya di awal hanya
 // menambah ratusan kB yang tidak pernah dipakai.
-import SplashScreen from './pages/SplashScreen';
 import LandingView from './pages/LandingView';
 
 const MenuView = lazy(() => import('./pages/MenuView'));
@@ -145,6 +146,7 @@ export default function CustomerApp() {
     if (typeof window !== 'undefined') return localStorage.getItem('moora_customerName') || '';
     return '';
   });
+  const [customerPhone, setCustomerPhone] = useState(() => localStorage.getItem('moora_customerPhone') || '');
   const [tableNumber, setTableNumber] = useState<string>(() => {
     if (typeof window !== 'undefined') return localStorage.getItem('moora_tableNumber') || '';
     return '';
@@ -367,6 +369,8 @@ export default function CustomerApp() {
     if (typeof window !== 'undefined') localStorage.setItem('moora_customerName', customerName);
   }, [customerName]);
 
+  useEffect(() => { localStorage.setItem('moora_customerPhone', customerPhone); }, [customerPhone]);
+
   useEffect(() => {
     if (typeof window !== 'undefined') localStorage.setItem('moora_tableNumber', tableNumber);
   }, [tableNumber]);
@@ -474,34 +478,22 @@ export default function CustomerApp() {
     });
   }, [storeSettings, tableNumber, queue, myTable]);
 
-  // Splash Screen & Routing Logic
+  const askPhone: AskPhone = storeSettings?.askWhatsapp ?? 'tidak';
+  const unknown = !customerName.trim() || customerName.trim().toLowerCase() === 'tamu' || (askPhone === 'wajib' && !customerPhone);
+
+  // Layar pembuka ada di index.html, jadi animasinya sudah berjalan sebelum aplikasi ini siap.
+  useEffect(() => { nameSplash(storeSettings?.storeName); }, [storeSettings?.storeName]);
   useEffect(() => {
-    if (viewState === 'splash') {
-      if (status === 'loading') return;
-      const timer = setTimeout(() => {
-        const isNameInvalid = !customerName || customerName.trim().toLowerCase() === 'tamu';
+    if (viewState !== 'splash') return closeSplash();
+    if (status === 'loading') return;
+    const timer = setTimeout(() => setView('landing', true), splashLeft());
+    return () => clearTimeout(timer);
+  }, [viewState, status, setView]);
 
-        if (isNameInvalid) {
-          setShowCustomerModal(true);
-        }
-        setView('landing', true);
-      }, 1200);
-      return () => clearTimeout(timer);
-    }
-  }, [viewState, status, customerName, setView]);
-
-  // Enforce customer info validation globally
+  // Nama, dan nomor bila diwajibkan outlet, ditanyakan sebelum pelanggan memesan.
   useEffect(() => {
-    if (viewState === 'splash' || status !== 'ready') return;
-
-    const isNameInvalid = !customerName || customerName.trim().toLowerCase() === 'tamu';
-
-    if (isNameInvalid) {
-      if (!showCustomerModal) {
-        setShowCustomerModal(true);
-      }
-    }
-  }, [viewState, status, customerName, showCustomerModal]);
+    if (viewState !== 'splash' && status === 'ready' && unknown) setShowCustomerModal(true);
+  }, [viewState, status, unknown, showCustomerModal]);
 
   // ==========================================
   // Business Logic
@@ -533,8 +525,9 @@ export default function CustomerApp() {
     setTimeout(() => setView('checkout'), 100);
   };
 
-  const handleCustomerInfoSubmit = (name: string, table: string) => {
+  const handleCustomerInfoSubmit = (name: string, table: string, phone: string) => {
     setCustomerName(name);
+    setCustomerPhone(phone);
     setTableNumber(table);
     setShowCustomerModal(false);
   };
@@ -585,8 +578,6 @@ export default function CustomerApp() {
 
         <GlobalReadyAlert storeSettings={storeSettings} />
 
-        {viewState === 'splash' && <SplashScreen />}
-
         {viewState === 'landing' && (
           <LandingView
             setView={setView}
@@ -623,6 +614,8 @@ export default function CustomerApp() {
             setCart={setCart as any} 
             appliedVoucher={appliedVoucher} 
             setAppliedVoucher={setAppliedVoucher}
+            onEditCustomer={() => setShowCustomerModal(true)}
+            customerPhone={askPhone === 'tidak' ? '' : customerPhone}
             customerName={customerName}
             setFinalOrderData={setFinalOrderData as any}
             tableNumber={tableNumber}
@@ -636,7 +629,7 @@ export default function CustomerApp() {
         {viewState === 'others' && <OthersView setView={setView} storeSettings={storeSettings as any} tableNumber={tableNumber} customerName={customerName} setCustomerName={setCustomerName} />}
         {viewState === 'history' && <HistoryView setView={setView} customerName={customerName} storeSettings={storeSettings as any} />}
         {viewState === 'success' && <SuccessView setView={setView} finalOrderData={finalOrderData as any} />}
-        {viewState === 'split' && <SplitView setView={setView} cart={cart as any} totals={cartTotal} customerName={customerName} appliedVoucher={appliedVoucher} setFinalOrderData={setFinalOrderData as any} setCart={setCart as any} tableNumber={tableNumber} splitConfig={splitConfig} setSplitConfig={setSplitConfig} />}
+        {viewState === 'split' && <SplitView setView={setView} cart={cart as any} totals={cartTotal} customerPhone={askPhone === 'tidak' ? '' : customerPhone} customerName={customerName} appliedVoucher={appliedVoucher} setFinalOrderData={setFinalOrderData as any} setCart={setCart as any} tableNumber={tableNumber} splitConfig={splitConfig} setSplitConfig={setSplitConfig} />}
 
         {/* Modal / Sheet Component */}
         {selectedItem && (
@@ -649,7 +642,7 @@ export default function CustomerApp() {
           />
         )}
 
-        {showCustomerModal && status === 'ready' && tableNumber && <CustomerInfoModal name={customerName} place={tableNumber} places={places} onSubmit={handleCustomerInfoSubmit} />}
+        {showCustomerModal && status === 'ready' && tableNumber && <CustomerInfoModal name={customerName} phone={customerPhone} ask={askPhone} place={tableNumber} places={places} onSubmit={handleCustomerInfoSubmit} />}
 
         {/* Floating Cart & Navigation */}
         {['menu', 'tracking', 'others', 'landing'].includes(viewState) && tableNumber && (

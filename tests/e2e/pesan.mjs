@@ -14,7 +14,7 @@ const db = getFirestore();
 const TABLE = 'Teras - 7';
 const seed = {
   'store_settings/s': { store_name: 'Kedai Moora', enable_tax: true, tax_percentage: 10, receipt_footer: 'Terima kasih' },
-  'outlets/o1': { name: 'Outlet Pusat', code: 'PST', address: 'Jl. Melati 1', phone: '081200000000', self_order_enabled: true, kitchen_enabled: true, tables: [TABLE], is_active: true, self_order_theme: 'standar' },
+  'outlets/o1': { name: 'Outlet Pusat', code: 'PST', address: 'Jl. Melati 1', phone: '081200000000', self_order_enabled: true, kitchen_enabled: true, tables: [TABLE], is_active: true, self_order_theme: 'standar', ask_whatsapp: 'opsional' },
   'outlets/o2': { name: 'Outlet Cabang', code: 'CBG', self_order_enabled: true, service_mode: 'antrian', latitude: -7.47, longitude: 110.21, is_active: true, address: 'Jl. Mawar 2' },
   'outlets/mati': { name: 'Outlet Mati', self_order_enabled: false },
   'categories/c': { name: 'Minuman', order: 1 }, 'categories/m': { name: 'Makanan', order: 2 },
@@ -26,6 +26,7 @@ const seed = {
   'payment_methods/qris': { name: 'QRIS', category: 'qris', provider: 'midtrans', sort_order: 2 },
   'banners/b': { title: '<b>Kopi hemat pagi</b><img src=x onerror="window.bocor=1">', description: 'Sampai jam 10', button_text: 'Lihat menu', bg_type: 'gradient', bg_gradient: 'linear-gradient(135deg, #15803d, #38bdf8)', is_active: true, order: 0, version: 2 },
   'vouchers/v': { code: 'HEMAT', type: 'nominal', value: 2000, is_active: true },
+  'vouchers/p': { code: 'PAGI', type: 'percentage', value: 10, is_active: true, show_in_customer_app: true, valid_until: '2099-12-31T23:59:59+07:00' },
 };
 await Promise.all(Object.entries(seed).map(([path, data]) => db.doc(path).set(data)));
 
@@ -45,7 +46,10 @@ try {
   const shot = async name => { await page.waitForTimeout(700); await page.screenshot({ path: `${out}/${name}.png` }); };
 
   await page.goto(`${base}/?outlet=o1&table=${encodeURIComponent(TABLE)}`);
+  await page.waitForTimeout(1300);
+  await page.screenshot({ path: `${out}/0-pembuka.png` });
   await page.getByPlaceholder(/budi/i).first().fill('Sari');
+  await page.getByPlaceholder(/0812/).fill('0812 3456 789');
   await shot('1-data-pemesan');
   await page.locator('form button[type=submit]').click();
   await page.getByText('Kedai Moora').first().waitFor();
@@ -66,6 +70,9 @@ try {
   await page.waitForTimeout(600);
   await shot('4-menu');
   await page.getByRole('button', { name: /Checkout/ }).click();
+  await page.getByRole('list', { name: 'Voucher tersedia' }).getByRole('button', { name: 'Pakai' }).click();
+  await page.getByText('Voucher PAGI Aktif').waitFor();
+  await shot('5-voucher');
   await page.getByPlaceholder('Masukkan kode voucher').fill('hemat');
   await page.getByRole('button', { name: 'Terapkan' }).click();
   await page.getByText('Voucher HEMAT Aktif').waitFor();
@@ -84,6 +91,7 @@ try {
   // (8.000 + 18.000 + 4.000 - 2.000) + pajak 10%
   assert.equal(saved.total, 30800);
   assert.equal(saved.table_number, TABLE);
+  assert.equal(saved.whatsapp, '628123456789');
   assert.equal(saved.queue_number, 'W1');
   assert.equal(saved.items.length, 2);
   assert.equal((await db.doc('products/teh').get()).get('stock'), 19);

@@ -1,6 +1,7 @@
 import { FieldValue, type DocumentData, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { isOnline, orderTotals, splitAmounts, type Method, type PriceLine } from '../shared/pricing.js';
 import { DINE_IN, TAKEAWAY, isQueue } from '../shared/place.js';
+import { phoneKey, validPhone } from '../shared/phone.js';
 import { methodsFor, outletMenu, outletTables, servingOutlet, storeSettings, voucherActive, type Row } from './catalog.js';
 import { ApiError, docId, orderId, text } from './http.js';
 
@@ -47,6 +48,10 @@ export async function createOrder(db: Firestore, body: any) {
   if (outlet.self_order_open === false) throw new ApiError(409, 'Outlet sedang tidak menerima pesanan. Silakan pesan di kasir.');
   const name = text(body.customerName, 60);
   if (!name) throw new ApiError(400, 'Nama pemesan wajib diisi.');
+  const ask = outlet.ask_whatsapp ?? 'tidak';
+  const phone = ask === 'tidak' ? '' : text(body.whatsapp, 25);
+  if (ask === 'wajib' && !phone) throw new ApiError(400, 'Nomor WhatsApp wajib diisi.');
+  if (phone && !validPhone(phone)) throw new ApiError(400, 'Nomor WhatsApp belum benar.');
 
   const ids = [...new Set(wanted.map(w => w.productId))];
   const code = text(body.voucherCode, 40).toUpperCase();
@@ -123,7 +128,7 @@ export async function createOrder(db: Firestore, body: any) {
       payment_method_id: method?.id ?? 'split', payment_method_name: label, payment_channel: channel, payment_amount: 0, payments: [], change: 0,
       split: split ? split.map((amount, i) => ({ amount, method: body.split[i]?.method === 'tunai' ? 'tunai' : 'qris' })) : null,
       status: 'belum lunas', kitchen_status: 'pending', needs_kitchen: items.some(i => !skip.has(String(menu.get(i.product_id)!.category_id))),
-      customer_name: name, table_number: table, remarks: `Self order, ${label}`, cashier_name: 'Self Order', cashier_id: null,
+      customer_name: name, whatsapp: phone ? phoneKey(phone) : null, table_number: table, remarks: `Self order, ${label}`, cashier_name: 'Self Order', cashier_id: null,
       opened_at: now.toISOString(), closed_at: null, items, updated_at: FieldValue.serverTimestamp(),
     };
     tx.create(ref, order);
@@ -188,8 +193,8 @@ export async function cancelOrder(db: Firestore, id: string, reason = 'Dibatalka
   });
 }
 
-/** Salinan untuk pelanggan, tanpa HPP, laba, dan data kasir. */
+/** Salinan untuk pelanggan, tanpa HPP, laba, nomor WhatsApp, dan data kasir. */
 export function publicOrder(order: DocumentData) {
-  const { profit: _profit, cashier_id: _cashier, updated_at: _updated, voided_by: _by, brand_id: _brand, items = [], ...rest } = order;
+  const { profit: _profit, cashier_id: _cashier, updated_at: _updated, voided_by: _by, brand_id: _brand, whatsapp: _phone, items = [], ...rest } = order;
   return { ...rest, items: items.map(({ hpp: _hpp, track_stock: _track, ...i }: any) => i) };
 }

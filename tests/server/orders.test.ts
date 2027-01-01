@@ -32,6 +32,7 @@ beforeEach(async () => {
   batch.set(db.doc('payment_methods/tunai'), { name: 'Tunai', category: 'tunai', provider: 'manual' });
   batch.set(db.doc('payment_methods/qris'), { name: 'QRIS', category: 'qris', provider: 'midtrans' });
   batch.set(db.doc('vouchers/v'), { code: 'HEMAT', type: 'nominal', value: 6_000, is_active: true });
+  batch.set(db.doc('vouchers/p'), { code: 'PAGI', type: 'percentage', value: 10, is_active: true, show_in_customer_app: true, valid_until: '2099-12-31T23:59:59+07:00' });
   batch.set(db.doc('vouchers/x'), { code: 'LAMA', type: 'nominal', value: 6_000, is_active: false });
   batch.set(db.doc('private/midtrans'), { server_key: 'kunci-tes' });
   await batch.commit();
@@ -42,8 +43,9 @@ describe('menu', () => {
   it('memakai harga outlet dan tidak membocorkan HPP atau kolom internal', async () => {
     const menu = await publicMenu(db, await servingOutlet(db, 'o1'));
     expect(menu.products.map(p => [p.id, p.price, p.stock])).toEqual([['kopi', 10_000, 5]]);
+    expect(menu.vouchers).toMatchObject([{ code: 'PAGI', valid_until: '2099-12-31T16:59:59.000Z' }]);
     const text = JSON.stringify(menu);
-    for (const hidden of ['hpp', 'secret_note', 'LAMA', 'kunci-tes']) expect(text).not.toContain(hidden);
+    for (const hidden of ['hpp', 'secret_note', 'LAMA', 'HEMAT', 'kunci-tes']) expect(text).not.toContain(hidden);
   });
   it('menolak outlet yang self ordernya mati', async () => { await expect(servingOutlet(db, 'o2')).rejects.toThrow('belum melayani'); });
 });
@@ -56,6 +58,17 @@ describe('membuat pesanan', () => {
     expect(await stock()).toBe(3);
     expect(await read(`self_order_status/${b.id}`)).toMatchObject({ status: 'belum lunas', kitchen_status: 'pending', outlet_id: 'o1' });
     expect(JSON.stringify(publicOrder(order))).not.toMatch(/hpp|profit/);
+  });
+  it('nomor WhatsApp dicatat hanya bila outlet memintanya, dan tidak dikirim balik', async () => {
+    expect((await createOrder(db, body({ whatsapp: '0812 3456 789' }))).whatsapp).toBeNull();
+    await db.doc('outlets/o1').update({ ask_whatsapp: 'wajib' });
+    await expect(createOrder(db, body())).rejects.toThrow('wajib');
+    await expect(createOrder(db, body({ whatsapp: '12' }))).rejects.toThrow('belum benar');
+    const order = await createOrder(db, body({ whatsapp: '0812 3456 789' }));
+    expect(order.whatsapp).toBe('628123456789');
+    expect(publicOrder(order)).not.toHaveProperty('whatsapp');
+    await db.doc('outlets/o1').update({ ask_whatsapp: 'opsional' });
+    expect((await createOrder(db, body())).whatsapp).toBeNull();
   });
   it('pengiriman ulang tidak membuat pesanan ganda', async () => {
     const b = body();

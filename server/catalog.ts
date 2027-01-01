@@ -44,12 +44,13 @@ const VOUCHER = ['id', 'code', 'type', 'value', 'is_active', 'description', 'des
 /** Hanya kolom yang disebut yang keluar, jadi HPP dan kolom baru tidak pernah ikut terbuka. */
 export const pick = (row: DocumentData, keys: string[]) => Object.fromEntries(keys.filter(k => row[k] !== undefined).map(k => [k, row[k]]));
 
-export const voucherActive = (v: DocumentData, now = Date.now()) => {
-  if (v.is_active === false) return false;
-  const until = v.valid_until?.toDate?.() ?? v.valid_until;
-  return !until || new Date(until).getTime() >= now;
-};
-export const publicVoucher = (v: DocumentData) => ({ ...pick(v, VOUCHER), valid_until: null });
+function endOf(v: DocumentData): Date | null {
+  const raw = v.valid_until?.toDate?.() ?? v.valid_until;
+  const date = raw ? new Date(raw) : null;
+  return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+export const voucherActive = (v: DocumentData, now = Date.now()) => v.is_active !== false && (endOf(v)?.getTime() ?? Infinity) >= now;
+export const publicVoucher = (v: DocumentData) => ({ ...pick(v, VOUCHER), valid_until: endOf(v)?.toISOString() ?? null });
 
 export async function methodsFor(db: Firestore, outlet: Row): Promise<Row[]> {
   return rows(await db.collection('payment_methods').get())
@@ -83,13 +84,14 @@ export async function publicMenu(db: Firestore, outlet: Row) {
       ...pick(store ?? {}, SETTINGS), outlet_id: outlet.id, outlet_name: outlet.name, address: outlet.address || store?.address || '', phone: outlet.phone || store?.phone || '',
       tables: outletTables(outlet, store), delivery_mode: outlet.delivery_mode ?? 'diantar', enable_split_bill: outlet.split_bill_enabled !== false,
       enable_kitchen: outlet.kitchen_enabled === true, self_order_theme: outlet.self_order_theme ?? 'standar',
-      self_order_open: outlet.self_order_open !== false, service_mode: outlet.service_mode ?? 'meja', latitude: outlet.latitude ?? null, longitude: outlet.longitude ?? null,
+      self_order_open: outlet.self_order_open !== false, ask_whatsapp: outlet.ask_whatsapp ?? 'tidak', service_mode: outlet.service_mode ?? 'meja', latitude: outlet.latitude ?? null, longitude: outlet.longitude ?? null,
       ...Object.fromEntries(Object.entries(store ?? {}).filter(([k]) => k.startsWith('receipt_'))),
     },
     products: menu,
     categories: categories.filter(c => used.has(c.id)).map(c => pick(c, ['id', 'name', 'icon', 'color', 'order', 'needs_kitchen'])),
     banners: banners.filter(b => b.is_active !== false && (!b.outlet_id || b.outlet_id === outlet.id)),
-    vouchers: vouchers.filter(v => voucherActive(v) && v.show_in_customer_app !== false).map(publicVoucher),
+    // Kode yang dibagikan khusus tidak ikut tampil; pelanggan tetap bisa mengetiknya.
+    vouchers: vouchers.filter(v => voucherActive(v) && v.show_in_customer_app === true).map(publicVoucher),
     methods: methods.map(m => pick(m, METHOD)),
     sales,
   };
