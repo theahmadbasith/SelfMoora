@@ -1,6 +1,9 @@
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) { super(message); this.status = status; }
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
 }
 
 type Work = (req: any, res: any) => Promise<unknown>;
@@ -9,18 +12,30 @@ type Work = (req: any, res: any) => Promise<unknown>;
 export function api(methods: Record<string, Work>) {
   return async (req: any, res: any) => {
     const work = methods[req.method];
-    if (!work) { res.setHeader('Allow', Object.keys(methods)); return res.status(405).json({ error: 'Metode tidak didukung.' }); }
+    if (!work) {
+      res.setHeader('Allow', Object.keys(methods));
+      return res.status(405).json({ error: 'Metode tidak didukung.' });
+    }
     if (req.method !== 'GET') res.setHeader('Cache-Control', 'no-store');
     try {
-      if (typeof req.body === 'string') { try { req.body = JSON.parse(req.body); } catch { throw new ApiError(400, 'Data tidak valid.'); } }
+      if (typeof req.body === 'string') {
+        try {
+          req.body = JSON.parse(req.body);
+        } catch {
+          throw new ApiError(400, 'Data tidak valid.');
+        }
+      }
       const result = await work(req, res);
       return res.status(200).json(result ?? { ok: true });
     } catch (e) {
       res.setHeader('Cache-Control', 'no-store');
       res.removeHeader('Vercel-CDN-Cache-Control');
-      if (e instanceof ApiError) return res.status(e.status).json({ error: e.message });
+      if (e instanceof ApiError)
+        return res.status(e.status).json({ error: e.message });
       console.error('[api]', e);
-      return res.status(500).json({ error: 'Server sedang bermasalah. Coba lagi.' });
+      return res
+        .status(500)
+        .json({ error: 'Server sedang bermasalah. Coba lagi.' });
     }
   };
 }
@@ -32,8 +47,13 @@ export function orderId(value: unknown): string {
   return id;
 }
 export function docId(value: unknown, message: string): string {
-  const id = String(Array.isArray(value) ? value[0] : value ?? '').trim();
-  if (!id || id.length > 200 || id.includes('/') || /^\.+$/.test(id)) throw new ApiError(400, message);
+  const id = String(Array.isArray(value) ? value[0] : (value ?? '')).trim();
+  if (!id || id.length > 200 || id.includes('/') || /^\.+$/.test(id))
+    throw new ApiError(400, message);
   return id;
 }
-export const text = (value: unknown, max: number) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+export const text = (value: unknown, max: number) =>
+  String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);

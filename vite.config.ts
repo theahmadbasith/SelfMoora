@@ -9,23 +9,48 @@ const localApi = (): Plugin => ({
     server.middlewares.use('/api', async (req, res) => {
       const url = new URL(req.url ?? '/', 'http://lokal');
       const name = url.pathname.slice(1);
-      if (!/^[a-z]+$/.test(name)) { res.statusCode = 404; return res.end(); }
+      if (!/^[a-z]+$/.test(name)) {
+        res.statusCode = 404;
+        return res.end();
+      }
       const chunks: Buffer[] = [];
       for await (const c of req) chunks.push(c as Buffer);
       const answer = Object.assign(res, {
-        status(code: number) { res.statusCode = code; return answer; },
-        json(data: unknown) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(data)); return answer; },
+        status(code: number) {
+          res.statusCode = code;
+          return answer;
+        },
+        json(data: unknown) {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(data));
+          return answer;
+        },
       });
       try {
         const { default: run } = await server.ssrLoadModule(`/api/${name}.ts`);
-        await run(Object.assign(req, { query: Object.fromEntries(url.searchParams), body: Buffer.concat(chunks).toString() || undefined }), answer);
-      } catch (e) { console.error(e); answer.status(500).json({ error: 'Fungsi lokal gagal. Lihat terminal.' }); }
+        await run(
+          Object.assign(req, {
+            query: Object.fromEntries(url.searchParams),
+            body: Buffer.concat(chunks).toString() || undefined,
+          }),
+          answer,
+        );
+      } catch (e) {
+        console.error(e);
+        answer
+          .status(500)
+          .json({ error: 'Fungsi lokal gagal. Lihat terminal.' });
+      }
     });
   },
 });
 
 export default defineConfig(({ mode, command }) => {
-  if (command === 'serve') Object.assign(process.env, { ...loadEnv(mode, process.cwd(), ''), ...process.env });
+  if (command === 'serve')
+    Object.assign(process.env, {
+      ...loadEnv(mode, process.cwd(), ''),
+      ...process.env,
+    });
   return {
     server: { host: '::', port: 8080 },
     plugins: [react(), localApi()],
@@ -35,7 +60,12 @@ export default defineConfig(({ mode, command }) => {
       rollupOptions: {
         output: {
           manualChunks(id: string) {
-            if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'react';
+            if (
+              /\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(
+                id,
+              )
+            )
+              return 'react';
             if (id.includes('/node_modules/@radix-ui/')) return 'radix';
             return undefined;
           },

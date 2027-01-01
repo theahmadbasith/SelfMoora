@@ -29,20 +29,16 @@ export interface CldOptions {
  * Transform a Cloudinary URL to an optimized delivery URL.
  * Returns the original URL unchanged if it's not a Cloudinary URL.
  */
-export function cldUrl(url: string | null | undefined, opts: CldOptions = {}): string {
+export function cldUrl(
+  url: string | null | undefined,
+  opts: CldOptions = {},
+): string {
   if (!url) return '';
   if (!url.includes('res.cloudinary.com') && !url.includes('cloudinary.com')) {
     return url;
   }
 
-  const {
-    w,
-    h,
-    crop = 'fill',
-    q = 'auto',
-    f = 'auto',
-    extra,
-  } = opts;
+  const { w, h, crop = 'fill', q = 'auto', f = 'auto', extra } = opts;
 
   // Build transform string
   const transforms: string[] = [`f_${f}`, `q_${q}`];

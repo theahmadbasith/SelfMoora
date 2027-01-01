@@ -10,7 +10,9 @@ export default function App() {
       <Toaster />
       <ErrorBoundary>
         <BrowserRouter>
-          <Routes><Route path="/*" element={<CustomerApp />} /></Routes>
+          <Routes>
+            <Route path="/*" element={<CustomerApp />} />
+          </Routes>
         </BrowserRouter>
       </ErrorBoundary>
     </>

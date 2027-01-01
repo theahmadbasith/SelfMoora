@@ -13,6 +13,8 @@ export const app = getApps()[0] ?? initializeApp(firebaseConfig);
 export const db = getFirestore(app);
 
 if (import.meta.env.DEV && import.meta.env.VITE_FIRESTORE_EMULATOR) {
-  const [host, port] = String(import.meta.env.VITE_FIRESTORE_EMULATOR).split(':');
+  const [host, port] = String(import.meta.env.VITE_FIRESTORE_EMULATOR).split(
+    ':',
+  );
   connectFirestoreEmulator(db, host, Number(port));
 }

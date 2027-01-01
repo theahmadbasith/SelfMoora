@@ -1,21 +1,72 @@
 /* Gerak masuk lapisan banner. Dijalankan hanya saat banner terlihat. */
-.banner-motion { animation-duration: 0.7s; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); animation-fill-mode: both; }
-.banner-motion[data-motion='pudar'] { animation-name: banner-pudar; }
-.banner-motion[data-motion='naik'] { animation-name: banner-naik; }
-.banner-motion[data-motion='turun'] { animation-name: banner-turun; }
-.banner-motion[data-motion='geser'] { animation-name: banner-geser; }
-.banner-motion[data-motion='membesar'] { animation-name: banner-membesar; }
-.banner-motion[data-motion='berdenyut'] { animation: banner-berdenyut 1.8s ease-in-out infinite; }
-.banner-wait .banner-motion { animation-name: none; opacity: 0; }
+.banner-motion {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-fill-mode: both;
+}
+.banner-motion[data-motion='pudar'] {
+  animation-name: banner-pudar;
+}
+.banner-motion[data-motion='naik'] {
+  animation-name: banner-naik;
+}
+.banner-motion[data-motion='turun'] {
+  animation-name: banner-turun;
+}
+.banner-motion[data-motion='geser'] {
+  animation-name: banner-geser;
+}
+.banner-motion[data-motion='membesar'] {
+  animation-name: banner-membesar;
+}
+.banner-motion[data-motion='berdenyut'] {
+  animation: banner-berdenyut 1.8s ease-in-out infinite;
+}
+.banner-wait .banner-motion {
+  animation-name: none;
+  opacity: 0;
+}
 
-@keyframes banner-pudar { from { opacity: 0; } }
-@keyframes banner-naik { from { opacity: 0; transform: translateY(5cqw); } }
-@keyframes banner-turun { from { opacity: 0; transform: translateY(-5cqw); } }
-@keyframes banner-geser { from { opacity: 0; transform: translateX(-8cqw); } }
-@keyframes banner-membesar { from { opacity: 0; transform: scale(0.6); } }
-@keyframes banner-berdenyut { 50% { transform: scale(1.06); } }
+@keyframes banner-pudar {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes banner-naik {
+  from {
+    opacity: 0;
+    transform: translateY(5cqw);
+  }
+}
+@keyframes banner-turun {
+  from {
+    opacity: 0;
+    transform: translateY(-5cqw);
+  }
+}
+@keyframes banner-geser {
+  from {
+    opacity: 0;
+    transform: translateX(-8cqw);
+  }
+}
+@keyframes banner-membesar {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes banner-berdenyut {
+  50% {
+    transform: scale(1.06);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .banner-motion { animation: none !important; }
-  .banner-wait .banner-motion { opacity: 1; }
+  .banner-motion {
+    animation: none !important;
+  }
+  .banner-wait .banner-motion {
+    opacity: 1;
+  }
 }

@@ -1,14 +1,25 @@
 import { useId, type SVGProps } from 'react';
 
 /** Lambang resmi Instagram. `brand` memakai gradasi aslinya. */
-export default function InstagramIcon({ brand, ...props }: SVGProps<SVGSVGElement> & { brand?: boolean }) {
+export default function InstagramIcon({
+  brand,
+  ...props
+}: SVGProps<SVGSVGElement> & { brand?: boolean }) {
   const id = useId().replace(/:/g, '');
   return (
-    <svg viewBox="0 0 24 24" fill={brand ? `url(#${id})` : 'currentColor'} aria-hidden="true" {...props}>
+    <svg
+      viewBox="0 0 24 24"
+      fill={brand ? `url(#${id})` : 'currentColor'}
+      aria-hidden="true"
+      {...props}
+    >
       {brand && (
         <defs>
           <radialGradient id={id} cx="0.3" cy="1.07" r="1.2">
-            <stop offset="0" stopColor="#FFDD55" /><stop offset="0.1" stopColor="#FFDD55" /><stop offset="0.5" stopColor="#FF543E" /><stop offset="1" stopColor="#C837AB" />
+            <stop offset="0" stopColor="#FFDD55" />
+            <stop offset="0.1" stopColor="#FFDD55" />
+            <stop offset="0.5" stopColor="#FF543E" />
+            <stop offset="1" stopColor="#C837AB" />
           </radialGradient>
         </defs>
       )}

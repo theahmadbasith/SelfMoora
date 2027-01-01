@@ -11,7 +11,9 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:server": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-moora \"vitest run --config vitest.server.config.ts\"",
-    "test:e2e": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-moora \"node tests/e2e/pesan.mjs\""
+    "test:e2e": "npx -y firebase-tools@15 emulators:exec --only firestore --project demo-moora \"node tests/e2e/pesan.mjs\"",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^6.0.3",
@@ -62,6 +64,7 @@
     "globals": "^15.15.0",
     "playwright": "^1.50.0",
     "postcss": "^8.5.6",
+    "prettier": "^3.10.3",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.38.0",

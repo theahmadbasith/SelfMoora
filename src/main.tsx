@@ -1,6 +1,6 @@
-import { createRoot } from "react-dom/client";
-import App from "./App.tsx";
-import "./index.css";
+import { createRoot } from 'react-dom/client';
+import App from './App.tsx';
+import './index.css';
 
 // Apply saved theme on initial load
 const savedTheme = localStorage.getItem('moora_darkMode');
@@ -18,5 +18,4 @@ window.addEventListener('vite:preloadError', () => {
 });
 
 // Mount app immediately
-createRoot(document.getElementById("root")!).render(<App />);
-
+createRoot(document.getElementById('root')!).render(<App />);

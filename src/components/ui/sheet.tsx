@@ -20,13 +20,30 @@ interface Props {
  * Lembar dari bawah di ponsel, jendela di tengah pada layar lebar.
  * Fokus awal ada di jendelanya, bukan di isian, supaya papan ketik tidak langsung muncul.
  */
-export function Sheet({ open, onClose, title, note, children, footer, locked, className }: Props) {
+export function Sheet({
+  open,
+  onClose,
+  title,
+  note,
+  children,
+  footer,
+  locked,
+  className,
+}: Props) {
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={on => { if (!on && !locked) onClose(); }}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(on) => {
+        if (!on && !locked) onClose();
+      }}
+    >
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-slate-950/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <DialogPrimitive.Content
-          onOpenAutoFocus={event => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            (event.currentTarget as HTMLElement | null)?.focus();
+          }}
           tabIndex={-1}
           {...(note ? {} : { 'aria-describedby': undefined })}
           className={cn(
@@ -36,26 +53,71 @@ export function Sheet({ open, onClose, title, note, children, footer, locked, cl
             className,
           )}
         >
-          <span aria-hidden="true" className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden" />
+          <span
+            aria-hidden="true"
+            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden"
+          />
           <div className="flex shrink-0 items-start gap-3 px-5 pb-3 pt-3 sm:pt-5">
             <div className="min-w-0 flex-1">
-              <DialogPrimitive.Title className="text-lg font-bold leading-snug">{title}</DialogPrimitive.Title>
-              {note && <DialogPrimitive.Description className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{note}</DialogPrimitive.Description>}
+              <DialogPrimitive.Title className="text-lg font-bold leading-snug">
+                {title}
+              </DialogPrimitive.Title>
+              {note && (
+                <DialogPrimitive.Description className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                  {note}
+                </DialogPrimitive.Description>
+              )}
             </div>
-            {!locked && <DialogPrimitive.Close aria-label="Tutup" className="-mr-1.5 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"><X size={20} /></DialogPrimitive.Close>}
+            {!locked && (
+              <DialogPrimitive.Close
+                aria-label="Tutup"
+                className="-mr-1.5 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <X size={20} />
+              </DialogPrimitive.Close>
+            )}
           </div>
-          <div className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain px-5', footer ? 'pb-4' : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]')}>{children}</div>
-          {footer && <div className="shrink-0 border-t border-slate-100 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 dark:border-slate-800">{footer}</div>}
+          <div
+            className={cn(
+              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5',
+              footer
+                ? 'pb-4'
+                : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
+            )}
+          >
+            {children}
+          </div>
+          {footer && (
+            <div className="shrink-0 border-t border-slate-100 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 dark:border-slate-800">
+              {footer}
+            </div>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
 }
 
-interface ConfirmProps { title: string; note: string; action: string; back?: string; busy?: boolean; onConfirm: () => void; onClose: () => void }
+interface ConfirmProps {
+  title: string;
+  note: string;
+  action: string;
+  back?: string;
+  busy?: boolean;
+  onConfirm: () => void;
+  onClose: () => void;
+}
 
 /** Pertanyaan sebelum tindakan yang tidak bisa dibatalkan. */
-export function ConfirmSheet({ title, note, action, back = 'Kembali', busy, onConfirm, onClose }: ConfirmProps) {
+export function ConfirmSheet({
+  title,
+  note,
+  action,
+  back = 'Kembali',
+  busy,
+  onConfirm,
+  onClose,
+}: ConfirmProps) {
   return (
     <Sheet
       open
@@ -63,19 +125,29 @@ export function ConfirmSheet({ title, note, action, back = 'Kembali', busy, onCo
       title={title}
       note={note}
       className="max-w-md"
-      footer={(
+      footer={
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" className={BUTTON.quiet} onClick={onClose}>{back}</button>
-          <button type="button" disabled={busy} className={BUTTON.danger} onClick={onConfirm}>{action}</button>
+          <button type="button" className={BUTTON.quiet} onClick={onClose}>
+            {back}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            className={BUTTON.danger}
+            onClick={onConfirm}
+          >
+            {action}
+          </button>
         </div>
-      )}
+      }
     >
       {null}
     </Sheet>
   );
 }
 
-const BASE = 'whitespace-nowrap flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition-[background-color,transform] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50';
+const BASE =
+  'whitespace-nowrap flex h-[3.25rem] w-full items-center justify-center gap-2 rounded-2xl px-4 text-[15px] font-bold transition-[background-color,transform] active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50';
 export const BUTTON = {
   main: `${BASE} bg-primary text-white hover:brightness-90`,
   quiet: `${BASE} bg-slate-100 text-slate-800 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700`,

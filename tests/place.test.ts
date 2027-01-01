@@ -7,5 +7,8 @@ it('nama tempat ditulis apa adanya tanpa area karangan', () => {
   expect(placeText('Sofa')).toBe('Sofa');
   expect(placeOf('3')).toEqual({ area: '', label: 'Meja 3', table: true });
   expect(placeOf('')).toMatchObject({ label: 'Bawa pulang', table: false });
-  expect(placeOf('Makan di Tempat')).toMatchObject({ label: 'Makan di tempat', table: false });
+  expect(placeOf('Makan di Tempat')).toMatchObject({
+    label: 'Makan di tempat',
+    table: false,
+  });
 });

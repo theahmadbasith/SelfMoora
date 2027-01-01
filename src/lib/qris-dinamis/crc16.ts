@@ -16,5 +16,5 @@ export function calculateCRC16(str: string): string {
     }
   }
 
-  return (crc & 0xffff).toString(16).toUpperCase().padStart(4, "0");
+  return (crc & 0xffff).toString(16).toUpperCase().padStart(4, '0');
 }

@@ -10,12 +10,12 @@ export interface TLV {
 /** Parsed QRIS data in a human-friendly structure */
 export interface QRISData {
   version: string;
-  method: "static" | "dynamic";
+  method: 'static' | 'dynamic';
   merchantAccountInfo: MerchantAccountInfo[];
   merchantCategoryCode: string;
   currency: string;
   amount?: string;
-  tipIndicator?: "prompt" | "fixed" | "percentage";
+  tipIndicator?: 'prompt' | 'fixed' | 'percentage';
   tipFixed?: string;
   tipPercentage?: string;
   countryCode: string;
@@ -38,7 +38,7 @@ export interface MerchantAccountInfo {
 export interface ConvertOptions {
   amount: number;
   fee?: {
-    type: "fixed" | "percentage";
+    type: 'fixed' | 'percentage';
     value: number;
   };
 }

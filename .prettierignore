@@ -1,0 +1,7 @@
+dist
+hasil-e2e
+package-lock.json
+*.md
+*.html
+*.yml
+*.json

@@ -28,14 +28,22 @@ const BRANDS: [string[], string][] = [
   [['shopee'], 'shopeepay'],
   [['linkaja', 'link aja'], 'linkaja'],
 ];
-const CATEGORY: Record<string, string> = { transfer: 'transfer', 'e-wallet': 'ewallet', ewallet: 'ewallet', tunai: 'tunai', lainnya: 'lainnya' };
+const CATEGORY: Record<string, string> = {
+  transfer: 'transfer',
+  'e-wallet': 'ewallet',
+  ewallet: 'ewallet',
+  tunai: 'tunai',
+  lainnya: 'lainnya',
+};
 
 export function logoOf(method?: PaymentMethod | null): string | null {
   if (!method) return null;
   const category = (method.category ?? '').toLowerCase();
   const key = (method.bankName || method.name || '').toLowerCase();
   if (category === 'qris' || key.includes('qris')) return '/ico/qris.svg';
-  const brand = BRANDS.find(([words]) => words.some(word => key.includes(word)));
+  const brand = BRANDS.find(([words]) =>
+    words.some((word) => key.includes(word)),
+  );
   if (brand) return `/ico/${brand[1]}.svg`;
   if (CATEGORY[category]) return `/ico/${CATEGORY[category]}.svg`;
   return method.provider === 'midtrans' ? '/ico/midtrans.svg' : null;
@@ -43,27 +51,54 @@ export function logoOf(method?: PaymentMethod | null): string | null {
 
 const iconOf = (category?: string) => {
   switch (category?.toLowerCase()) {
-    case 'tunai': return RpIcon;
-    case 'qris': return QrCode;
-    case 'e-wallet': return Smartphone;
-    case 'transfer': return CreditCard;
-    default: return LayoutGrid;
+    case 'tunai':
+      return RpIcon;
+    case 'qris':
+      return QrCode;
+    case 'e-wallet':
+      return Smartphone;
+    case 'transfer':
+      return CreditCard;
+    default:
+      return LayoutGrid;
   }
 };
 
 /** Keterangan singkat cara kerja metode ini bagi pelanggan. */
 export function howItWorks(method: PaymentMethod): string {
   if (method.category === 'tunai') return 'Bayar langsung di kasir';
-  return !method.provider || method.provider === 'manual' ? 'Kirim bukti bayar lewat WhatsApp' : 'Langsung tercatat setelah dibayar';
+  return !method.provider || method.provider === 'manual'
+    ? 'Kirim bukti bayar lewat WhatsApp'
+    : 'Langsung tercatat setelah dibayar';
 }
 
 /** Kotak logo. Latarnya selalu putih supaya logo tetap jelas di mode gelap. */
-export function PaymentLogo({ method, className }: { method: PaymentMethod; className?: string }) {
+export function PaymentLogo({
+  method,
+  className,
+}: {
+  method: PaymentMethod;
+  className?: string;
+}) {
   const src = logoOf(method);
   const Icon = iconOf(method.category);
   return (
-    <span className={cn('grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1 text-slate-600', className)}>
-      {src ? <img src={src} alt="" loading="lazy" className="size-full object-contain" /> : <Icon size={22} />}
+    <span
+      className={cn(
+        'grid size-12 shrink-0 place-items-center overflow-hidden rounded-xl border border-slate-200 bg-white p-1 text-slate-600',
+        className,
+      )}
+    >
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          loading="lazy"
+          className="size-full object-contain"
+        />
+      ) : (
+        <Icon size={22} />
+      )}
     </span>
   );
 }

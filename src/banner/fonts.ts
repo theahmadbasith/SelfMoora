@@ -32,28 +32,146 @@ const variable = (url: string, weight = '100 900') => [{ url, weight }];
 const single = (url: string) => [{ url, weight: '400' }];
 
 export const FONTS: BannerFont[] = [
-  { id: 'public-sans', label: 'Public Sans', group: 'Rapi', files: variable(publicSans), fallback: 'sans-serif' },
-  { id: 'poppins', label: 'Poppins', group: 'Rapi', files: [{ url: poppins, weight: '400' }, { url: poppinsBold, weight: '700' }], fallback: 'sans-serif' },
-  { id: 'montserrat', label: 'Montserrat', group: 'Rapi', files: variable(montserrat), fallback: 'sans-serif' },
-  { id: 'space-grotesk', label: 'Space Grotesk', group: 'Rapi', files: variable(spaceGrotesk, '300 700'), fallback: 'sans-serif' },
-  { id: 'anton', label: 'Anton', group: 'Tebal', files: single(anton), fallback: 'sans-serif' },
-  { id: 'bebas-neue', label: 'Bebas Neue', group: 'Tebal', files: single(bebas), fallback: 'sans-serif' },
-  { id: 'oswald', label: 'Oswald', group: 'Tebal', files: variable(oswald, '200 700'), fallback: 'sans-serif' },
-  { id: 'righteous', label: 'Righteous', group: 'Tebal', files: single(righteous), fallback: 'sans-serif' },
-  { id: 'playfair-display', label: 'Playfair Display', group: 'Elegan', files: variable(playfair, '400 900'), fallback: 'serif' },
-  { id: 'lora', label: 'Lora', group: 'Elegan', files: variable(lora, '400 700'), fallback: 'serif' },
-  { id: 'abril-fatface', label: 'Abril Fatface', group: 'Elegan', files: single(abril), fallback: 'serif' },
-  { id: 'pacifico', label: 'Pacifico', group: 'Tulisan tangan', files: single(pacifico), fallback: 'cursive' },
-  { id: 'lobster', label: 'Lobster', group: 'Tulisan tangan', files: single(lobster), fallback: 'cursive' },
-  { id: 'caveat', label: 'Caveat', group: 'Tulisan tangan', files: variable(caveat, '400 700'), fallback: 'cursive' },
-  { id: 'dancing-script', label: 'Dancing Script', group: 'Tulisan tangan', files: variable(dancing, '400 700'), fallback: 'cursive' },
-  { id: 'permanent-marker', label: 'Permanent Marker', group: 'Tulisan tangan', files: single(marker), fallback: 'cursive' },
-  { id: 'fredoka', label: 'Fredoka', group: 'Ceria', files: variable(fredoka, '300 700'), fallback: 'sans-serif' },
-  { id: 'baloo-2', label: 'Baloo', group: 'Ceria', files: variable(baloo, '400 800'), fallback: 'sans-serif' },
-  { id: 'bangers', label: 'Bangers', group: 'Ceria', files: single(bangers), fallback: 'cursive' },
+  {
+    id: 'public-sans',
+    label: 'Public Sans',
+    group: 'Rapi',
+    files: variable(publicSans),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'poppins',
+    label: 'Poppins',
+    group: 'Rapi',
+    files: [
+      { url: poppins, weight: '400' },
+      { url: poppinsBold, weight: '700' },
+    ],
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'montserrat',
+    label: 'Montserrat',
+    group: 'Rapi',
+    files: variable(montserrat),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'space-grotesk',
+    label: 'Space Grotesk',
+    group: 'Rapi',
+    files: variable(spaceGrotesk, '300 700'),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'anton',
+    label: 'Anton',
+    group: 'Tebal',
+    files: single(anton),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'bebas-neue',
+    label: 'Bebas Neue',
+    group: 'Tebal',
+    files: single(bebas),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'oswald',
+    label: 'Oswald',
+    group: 'Tebal',
+    files: variable(oswald, '200 700'),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'righteous',
+    label: 'Righteous',
+    group: 'Tebal',
+    files: single(righteous),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'playfair-display',
+    label: 'Playfair Display',
+    group: 'Elegan',
+    files: variable(playfair, '400 900'),
+    fallback: 'serif',
+  },
+  {
+    id: 'lora',
+    label: 'Lora',
+    group: 'Elegan',
+    files: variable(lora, '400 700'),
+    fallback: 'serif',
+  },
+  {
+    id: 'abril-fatface',
+    label: 'Abril Fatface',
+    group: 'Elegan',
+    files: single(abril),
+    fallback: 'serif',
+  },
+  {
+    id: 'pacifico',
+    label: 'Pacifico',
+    group: 'Tulisan tangan',
+    files: single(pacifico),
+    fallback: 'cursive',
+  },
+  {
+    id: 'lobster',
+    label: 'Lobster',
+    group: 'Tulisan tangan',
+    files: single(lobster),
+    fallback: 'cursive',
+  },
+  {
+    id: 'caveat',
+    label: 'Caveat',
+    group: 'Tulisan tangan',
+    files: variable(caveat, '400 700'),
+    fallback: 'cursive',
+  },
+  {
+    id: 'dancing-script',
+    label: 'Dancing Script',
+    group: 'Tulisan tangan',
+    files: variable(dancing, '400 700'),
+    fallback: 'cursive',
+  },
+  {
+    id: 'permanent-marker',
+    label: 'Permanent Marker',
+    group: 'Tulisan tangan',
+    files: single(marker),
+    fallback: 'cursive',
+  },
+  {
+    id: 'fredoka',
+    label: 'Fredoka',
+    group: 'Ceria',
+    files: variable(fredoka, '300 700'),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'baloo-2',
+    label: 'Baloo',
+    group: 'Ceria',
+    files: variable(baloo, '400 800'),
+    fallback: 'sans-serif',
+  },
+  {
+    id: 'bangers',
+    label: 'Bangers',
+    group: 'Ceria',
+    files: single(bangers),
+    fallback: 'cursive',
+  },
 ];
 
-export const fontOf = (id: string): BannerFont => FONTS.find(font => font.id === id) ?? FONTS[0];
+export const fontOf = (id: string): BannerFont =>
+  FONTS.find((font) => font.id === id) ?? FONTS[0];
 const loaded = new Set<string>();
 
 /**
@@ -68,7 +186,10 @@ export function fontFamily(id: string): string {
     const style = document.createElement('style');
     style.dataset.font = font.id;
     style.textContent = font.files
-      .map(file => `@font-face{font-family:"${family}";src:url("${file.url}") format("woff2");font-weight:${file.weight};font-display:swap}`)
+      .map(
+        (file) =>
+          `@font-face{font-family:"${family}";src:url("${file.url}") format("woff2");font-weight:${file.weight};font-display:swap}`,
+      )
       .join('');
     document.head.append(style);
   }
