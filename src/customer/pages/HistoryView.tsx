@@ -87,7 +87,7 @@ export default function HistoryView({ setView, customerName, storeSettings }: Hi
     };
   };
 
-  const unpaidOnline = (tx: any) => tx.status === 'belum lunas' && tx.payment_channel === 'online';
+  const unpaidOnline = (tx: any) => tx.status === 'belum lunas' && (!!tx.split || tx.payment_channel === 'online');
   const canCancel = (tx: any) => tx.status === 'belum lunas' && tx.kitchen_status === 'pending' && !tx.payments?.length;
 
   const handleSendWaProof = (tx: any) => {

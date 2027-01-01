@@ -108,7 +108,8 @@ export async function createOrder(db: Firestore, body: any) {
 
     const now = new Date();
     const date = JAKARTA.format(now);
-    const channel = splitting ? 'online' : isOnline(method as Method | null) ? 'online' : method!.category === 'tunai' ? 'kasir' : 'manual';
+    // Split bill dengan bagian tunai perlu diketahui kasir sejak awal.
+    const channel = splitting ? (body.split.some((p: any) => p?.method === 'tunai') ? 'kasir' : 'online') : isOnline(method as Method | null) ? 'online' : method!.category === 'tunai' ? 'kasir' : 'manual';
     const label = splitting ? `Split bill ${split!.length} orang` : method!.name;
     const order: DocumentData = {
       id, outlet_id: outlet.id, outlet_name: outlet.name, brand_id: outlet.brand_id ?? null, source: 'self_order', revision: 1, business_date: date, date: now.toISOString(),

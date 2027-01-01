@@ -155,6 +155,10 @@ describe('pembayaran online', () => {
     }
     await expect(startPayment(db, b.id, 1, null, 'x')).rejects.toThrow('sudah lunas');
   });
+  it('split bill dengan bagian tunai langsung tampil ke kasir', async () => {
+    const order = await createOrder(db, body({ split: [{ amount: 13_000, method: 'qris' }, { amount: 13_000, method: 'tunai' }] }));
+    expect(order.payment_channel).toBe('kasir');
+  });
   it('pesanan online yang ditinggal dibatalkan dan stoknya kembali', async () => {
     const b = body({ methodId: 'qris' });
     await createOrder(db, b);

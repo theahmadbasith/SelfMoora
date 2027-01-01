@@ -36,7 +36,7 @@ const base = 'http://localhost:8090';
 let browser;
 try {
   for (let i = 0; i < 60; i++) { if (await fetch(base).then(r => r.ok, () => false)) break; await new Promise(r => setTimeout(r, 500)); }
-  browser = await chromium.launch();
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'chrome' });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'id-ID' });
   page.setDefaultTimeout(15_000);
   const errors = [];
