@@ -1,13 +1,5 @@
 import { useMemo } from 'react';
-import {
-  ArrowRight,
-  MapPin,
-  Moon,
-  Navigation,
-  Plus,
-  Store,
-  Sun,
-} from 'lucide-react';
+import { ArrowRight, MapPin, Moon, Navigation, Store, Sun } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Target } from '@/banner/model';
 import { safeLink } from '@/banner/text';
@@ -15,9 +7,9 @@ import PromoCarousel from '@/components/PromoCarousel';
 import { useStore } from '@/data/store';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { cldThumb } from '@/lib/cld';
-import { FORMAT_IDR } from '@/lib/utils';
-import MenuPhoto from '../components/MenuPhoto';
+import MenuRow, { ROW_TITLE } from '../components/MenuRow';
 import { placeText } from '../../../shared/place';
+import { usualMenu } from '../../../shared/reorder';
 
 interface Props {
   setView: (view: string) => void;
@@ -29,7 +21,6 @@ interface Props {
   addToCart: (item: any, qty: number, notes: string, variants: any[]) => void;
   setSelectedCategory: (category: string) => void;
 }
-const TITLE = 'mb-3 text-lg font-bold text-slate-900 dark:text-white';
 
 export default function LandingView({
   setView,
@@ -53,7 +44,9 @@ export default function LandingView({
   );
   const sales = useStore((s) => s.sales);
   const sold = Object.keys(sales).length > 0;
-  const favourites = useMemo(
+  const orders = useDbQuery<any>('transactions');
+  const usual = useMemo(() => usualMenu(orders, products), [orders, products]);
+  const popular = useMemo(
     () =>
       [...products]
         .sort(
@@ -64,6 +57,13 @@ export default function LandingView({
         .slice(0, 10),
     [products, sales],
   );
+  const add = (item: any) => {
+    if (item.variants?.length) setSelectedItem(item);
+    else {
+      addToCart(item, 1, '', []);
+      toast.success(`${item.name} ditambahkan.`);
+    }
+  };
   const openMenu = (category: string) => {
     setSelectedCategory(category);
     setView('menu');
@@ -167,7 +167,7 @@ export default function LandingView({
 
         {categories.length > 0 && (
           <section>
-            <h2 className={TITLE}>Kategori</h2>
+            <h2 className={ROW_TITLE}>Kategori</h2>
             <div
               className="custom-scrollbar-hide -mx-6 flex gap-3 overflow-x-auto px-6 pb-2"
               style={{ scrollbarWidth: 'none' }}
@@ -191,71 +191,22 @@ export default function LandingView({
           </section>
         )}
 
-        {favourites.length > 0 && (
-          <section>
-            <div className="flex items-center justify-between">
-              <h2 className={TITLE}>
-                {sold ? 'Paling sering dipesan' : 'Menu'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => openMenu('all')}
-                className="mb-3 min-h-11 text-sm font-bold text-blue-600 dark:text-blue-400"
-              >
-                Lihat semua
-              </button>
-            </div>
-            <ul
-              className="custom-scrollbar-hide -mx-6 flex snap-x gap-3 overflow-x-auto px-6 pb-4 lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0"
-              style={{ scrollbarWidth: 'none', scrollPaddingInline: '1.5rem' }}
-            >
-              {favourites.map((item) => {
-                const empty = item.stock <= 0;
-                const add = () => {
-                  if (item.variants?.length) setSelectedItem(item);
-                  else {
-                    addToCart(item, 1, '', []);
-                    toast.success(`${item.name} ditambahkan.`);
-                  }
-                };
-                return (
-                  <li
-                    key={item.id}
-                    className={`relative w-40 shrink-0 snap-start rounded-2xl border border-slate-100 bg-white p-2.5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:w-48 lg:w-auto ${empty ? 'opacity-60' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      disabled={empty}
-                      onClick={() => setSelectedItem(item)}
-                      className="block w-full text-left"
-                    >
-                      <span className="grid aspect-[4/3] w-full place-items-center overflow-hidden rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800">
-                        <MenuPhoto item={item} className="size-full" />
-                      </span>
-                      <span className="mt-2.5 block truncate px-0.5 text-sm font-bold text-slate-900 dark:text-white">
-                        {item.name}
-                      </span>
-                      <span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-blue-600 dark:text-blue-400">
-                        {empty ? 'Habis' : FORMAT_IDR(item.price)}
-                      </span>
-                    </button>
-                    {!empty && (
-                      <button
-                        type="button"
-                        aria-label={`Tambah ${item.name}`}
-                        onClick={add}
-                        className="absolute bottom-1.5 right-1.5 grid size-11 place-items-center"
-                      >
-                        <span className="grid size-9 place-items-center rounded-full bg-blue-600 text-white">
-                          <Plus size={18} />
-                        </span>
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
+        {usual.length > 0 && (
+          <MenuRow
+            title="Biasa Anda pesan"
+            items={usual}
+            onOpen={setSelectedItem}
+            onAdd={add}
+          />
+        )}
+        {popular.length > 0 && (
+          <MenuRow
+            title={sold ? 'Paling sering dipesan' : 'Menu'}
+            items={popular}
+            onOpen={setSelectedItem}
+            onAdd={add}
+            onMore={() => openMenu('all')}
+          />
         )}
       </div>
     </div>

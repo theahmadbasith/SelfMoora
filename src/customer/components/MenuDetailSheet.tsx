@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import { BUTTON, Sheet } from '@/components/ui/sheet';
 import type { ProductVariantGroup } from '@/hooks/db-hooks';
 import { cn, FORMAT_IDR } from '@/lib/utils';
+import FavoriteButton from './FavoriteButton';
 import MenuPhoto from './MenuPhoto';
 import QuantityButtons from './QuantityButtons';
 
@@ -131,7 +132,13 @@ export default function MenuDetailSheet({
     >
       <div className="space-y-6 pt-1">
         {item.photo && (
-          <MenuPhoto item={item} className="aspect-[4/3] w-full rounded-2xl" />
+          <div className="relative">
+            <MenuPhoto
+              item={item}
+              className="aspect-[4/3] w-full rounded-2xl"
+            />
+            <FavoriteButton item={item} className="absolute right-2 top-2" />
+          </div>
         )}
         {item.description && (
           <p className="leading-relaxed text-slate-600 dark:text-slate-300">

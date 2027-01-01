@@ -17,6 +17,7 @@ import { startSync, useStore } from '@/data/store';
 import OutletGate from './OutletGate';
 import { FORMAT_IDR, base64Decode, generateTableId } from '@/lib/utils';
 import { DINE_IN, TAKEAWAY, isQueue } from '../../shared/place';
+import { reorder, reorderText } from '../../shared/reorder';
 
 // Pages - Code-split
 //
@@ -600,6 +601,19 @@ export default function CustomerApp() {
     setSelectedItem(null);
   };
 
+  /** Pesanan lama masuk keranjang dengan harga dan stok sekarang, lalu pelanggan memeriksanya. */
+  const orderAgain = (order: any) => {
+    const result = reorder(order.items ?? [], products, cart as any[]);
+    const note = reorderText(result);
+    if (!result.added) {
+      toast.error(note || 'Menu di pesanan ini sedang tidak tersedia.');
+      return;
+    }
+    setCart(result.cart as unknown as CartItem[]);
+    if (note) toast.info(note);
+    setView('checkout');
+  };
+
   const directBuy = (
     item: MenuItem,
     qty: number,
@@ -734,7 +748,11 @@ export default function CustomerApp() {
             />
           )}
           {viewState === 'history' && (
-            <HistoryView setView={setView} customerName={customerName} />
+            <HistoryView
+              onReorder={orderAgain}
+              setView={setView}
+              customerName={customerName}
+            />
           )}
           {viewState === 'success' && (
             <SuccessView

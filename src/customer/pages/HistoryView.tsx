@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ReceiptText } from 'lucide-react';
+import { ReceiptText, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { MidtransPaymentModal } from '@/components/MidtransPaymentModal';
 import { ConfirmSheet } from '@/components/ui/sheet';
@@ -28,15 +28,23 @@ const cancellable = (order: any) =>
   order.status === 'belum lunas' &&
   order.kitchenStatus === 'pending' &&
   !order.payments?.length;
+/** Masih ada yang harus dilakukan pelanggan untuk pesanan ini. */
+const waiting = (order: any) =>
+  online(order) ||
+  cancellable(order) ||
+  (order.status === 'belum lunas' && order.paymentChannel === 'manual');
 const left = (order: any) => order.total - (order.paymentAmount || 0);
 
 /** Semua pesanan dari perangkat ini. */
 export default function HistoryView({
   setView,
   customerName,
+  onReorder,
 }: {
   setView: (view: string) => void;
   customerName: string;
+  /** Mengisi keranjang dengan isi pesanan lama. */
+  onReorder: (order: any) => void;
 }) {
   const loading = !useStore((state) => state.ordersLoaded);
   const store = useDbQuery<StoreSettings>('storeSettings')[0];
@@ -163,10 +171,17 @@ export default function HistoryView({
                       </b>
                     </span>
                   </button>
-                  {(online(order) ||
-                    cancellable(order) ||
-                    (order.status === 'belum lunas' &&
-                      order.paymentChannel === 'manual')) && (
+                  {waiting(order) || (
+                    <button
+                      type="button"
+                      onClick={() => onReorder(order)}
+                      className="mt-3.5 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary/10 text-[15px] font-bold text-primary"
+                    >
+                      <RotateCcw size={18} />
+                      Pesan lagi
+                    </button>
+                  )}
+                  {waiting(order) && (
                     <div className="mt-3.5 flex gap-2.5">
                       {cancellable(order) && (
                         <button

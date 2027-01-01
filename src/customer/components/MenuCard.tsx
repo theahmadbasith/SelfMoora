@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Plus } from 'lucide-react';
 import { cn, FORMAT_IDR } from '@/lib/utils';
+import FavoriteButton from './FavoriteButton';
 import MenuPhoto from './MenuPhoto';
 import QuantityButtons from './QuantityButtons';
 
@@ -56,7 +57,7 @@ function MenuCard({ item, quantity, onOpen, onAdd, onRemove }: Props) {
             )
           )}
           {!plain && quantity > 0 && (
-            <span className="absolute right-2.5 top-2.5 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-2 text-[13px] font-bold text-white">
+            <span className="absolute bottom-2.5 right-2.5 grid h-7 min-w-7 place-items-center rounded-full bg-primary px-2 text-[13px] font-bold text-white">
               {quantity}
             </span>
           )}
@@ -74,6 +75,7 @@ function MenuCard({ item, quantity, onOpen, onAdd, onRemove }: Props) {
           </span>
         </span>
       </button>
+      <FavoriteButton item={item} className="absolute right-1 top-1" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-center justify-between pb-1 pl-3.5 pr-1">
         <span
           className={cn(

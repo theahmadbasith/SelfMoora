@@ -3,6 +3,7 @@ import { ChevronLeft, Search, SearchX, X } from 'lucide-react';
 import { useDbQuery, type Category } from '@/hooks/db-hooks';
 import { cn } from '@/lib/utils';
 import MenuCard from '../components/MenuCard';
+import { useFavorites } from '../favorites';
 
 interface Props {
   setView: (view: string) => void;
@@ -23,6 +24,7 @@ interface Props {
 const GRID =
   'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6';
 const OTHER = { id: 'lain', name: 'Lainnya', icon: '' };
+const FAVORITE = { id: 'favorit', name: 'Favorit', icon: '' };
 
 /** Daftar menu outlet, dikelompokkan per kategori. */
 export default function MenuView({
@@ -38,6 +40,11 @@ export default function MenuView({
 }: Props) {
   const saved = useDbQuery<Category & { order?: number }>('categories');
   const products = useDbQuery<any>('products');
+  const favorites = useFavorites();
+  const liked = products.some((item) => favorites.includes(String(item.id)));
+  // Favorit terakhir baru saja dihapus, jadi kembali ke semua menu.
+  const shownCategory =
+    selectedCategory === FAVORITE.id && !liked ? 'all' : selectedCategory;
   const tabs = useRef<HTMLDivElement>(null);
   const categories = useMemo(
     () =>
@@ -57,6 +64,10 @@ export default function MenuView({
     // Menu yang habis tetap terlihat, tetapi di urutan belakang.
     const order = (items: any[]) =>
       [...items].sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0));
+    if (shownCategory === FAVORITE.id) {
+      const items = found.filter((item) => favorites.includes(String(item.id)));
+      return items.length ? [{ category: FAVORITE, items: order(items) }] : [];
+    }
     return [
       ...categories.map((category) => ({
         category,
@@ -75,10 +86,9 @@ export default function MenuView({
     ].filter(
       ({ category, items }) =>
         items.length &&
-        (selectedCategory === 'all' ||
-          String(category.id) === selectedCategory),
+        (shownCategory === 'all' || String(category.id) === shownCategory),
     );
-  }, [products, categories, searchQuery, selectedCategory]);
+  }, [products, categories, favorites, searchQuery, shownCategory]);
 
   const quantity = useMemo(() => {
     const map = new Map<string, number>();
@@ -108,17 +118,17 @@ export default function MenuView({
     tabs.current
       ?.querySelector('[aria-pressed=true]')
       ?.scrollIntoView({ inline: 'center', block: 'nearest' });
-  }, [selectedCategory]);
+  }, [shownCategory]);
 
   const tab = (id: string, name: string, icon?: string) => (
     <button
       key={id}
       type="button"
-      aria-pressed={selectedCategory === id}
+      aria-pressed={shownCategory === id}
       onClick={() => setSelectedCategory(id)}
       className={cn(
         'flex h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold',
-        selectedCategory === id
+        shownCategory === id
           ? 'border-primary bg-primary text-white'
           : 'border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200',
       )}
@@ -175,6 +185,7 @@ export default function MenuView({
             className="scrollbar-hide flex gap-2 overflow-x-auto px-4 py-3"
           >
             {tab('all', 'Semua')}
+            {liked && tab(FAVORITE.id, FAVORITE.name, '❤️')}
             {categories.map((category) =>
               tab(String(category.id), category.name, category.icon),
             )}

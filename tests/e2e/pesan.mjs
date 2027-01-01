@@ -264,6 +264,21 @@ try {
   await page.getByText(saved.receipt_number).first().waitFor();
   await shot('11-riwayat');
 
+  // Pesanan yang sudah selesai bisa diulang dengan harga dan stok sekarang.
+  await page.getByRole('button', { name: 'Pesan lagi' }).click();
+  await page.getByText('Pilih cara bayar').waitFor();
+  await page.getByText('Kopi Susu').first().waitFor();
+  await page.goto(`${base}/?outlet=o1&view=menu`);
+  await page
+    .getByRole('button', { name: 'Jadikan Es Teh Manis favorit' })
+    .click();
+  await page.getByRole('button', { name: /Favorit$/ }).click();
+  await page.getByText('1 menu').waitFor();
+  await shot('11-favorit');
+  await page.goto(`${base}/?outlet=o1&view=landing`);
+  await page.getByText('Biasa Anda pesan').waitFor();
+  await shot('11-biasa-dipesan');
+
   for (const theme of ['neobrutalism', 'glashmorphism', 'claymorphism']) {
     await db.doc('outlets/o1').update({ self_order_theme: theme });
     await page.goto(`${base}/?outlet=o1&view=menu`);
