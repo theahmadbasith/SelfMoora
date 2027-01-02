@@ -49,6 +49,7 @@ export default function PromoCarousel({
       );
     }, EVERY);
     return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [designs.length]);
 
   if (!designs.length) return null;

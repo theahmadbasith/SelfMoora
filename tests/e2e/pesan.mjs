@@ -379,6 +379,25 @@ try {
     await shot(`18-desktop-${view}`);
   }
 
+  // Mode gelap dan warna toko lain harus sama terbacanya.
+  for (const [mode, hue] of [
+    ['gelap', '217'],
+    ['gelap', '25'],
+    ['terang', '25'],
+    ['terang', '45'],
+  ]) {
+    await db.doc('store_settings/s').update({ theme_color: hue });
+    await page.evaluate(
+      (dark) => localStorage.setItem('moora_darkMode', String(dark)),
+      mode === 'gelap',
+    );
+    for (const view of ['landing', 'menu', 'others', 'history']) {
+      await page.goto(`${base}/?view=${view}`);
+      await page.waitForTimeout(900);
+      await shot(`19-${mode}-${hue}-${view}`);
+    }
+  }
+
   assert.deepEqual(errors, []);
   assert.equal(
     barriers.size,

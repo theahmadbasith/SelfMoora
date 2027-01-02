@@ -5,7 +5,6 @@ import {
   NEW_BANNER,
   NO_FILTER,
   RATIOS,
-  heightOf,
   linear,
   solid,
   type Background,

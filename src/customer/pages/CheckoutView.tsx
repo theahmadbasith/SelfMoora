@@ -130,6 +130,7 @@ export default function CheckoutView({
       toast.info(`Voucher ${code} dilepas. ${(error as Error).message}`);
     }
   };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   useEffect(() => void checkVoucher(), []);
   // Pembagian lama tidak berlaku bila total tagihannya berubah.
   useEffect(() => {

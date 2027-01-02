@@ -1,12 +1,5 @@
 import type { AskPhone } from '../../shared/phone';
-import React, {
-  lazy,
-  Suspense,
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-} from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback } from 'react';
 import { ShoppingBag, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -233,6 +226,7 @@ export default function CustomerApp() {
   }, [storeSettings?.selfOrderTheme]);
   useEffect(() => {
     if (storeSettings) setThemeHue(storeSettings.themeColor);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sengaja hanya saat kunci ini berubah
   }, [storeSettings?.themeColor]);
 
   // ==========================================
