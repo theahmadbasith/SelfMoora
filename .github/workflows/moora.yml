@@ -18,6 +18,9 @@ jobs:
   periksa:
     name: ${{ matrix.perintah }}
     runs-on: ubuntu-24.04
+    env:
+      # Hanya untuk pemeriksaan. Alamat asli diisi di Vercel.
+      VITE_SELF_ORDER_URL: https://contoh.test
     strategy:
       fail-fast: false
       matrix:
@@ -32,6 +35,9 @@ jobs:
         if: matrix.perintah == 'build'
         run: |
           if grep -rlE 'Mid-server-|PRIVATE KEY-----|private_key_id' dist; then echo "::error::Ada kunci atau layanan server di bundel"; exit 1; fi
+      - name: Kecepatan, aksesibilitas, SEO, dan pratinjau link
+        if: matrix.perintah == 'build'
+        run: npm run test:mutu
 
   server:
     name: Server pesanan

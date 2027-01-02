@@ -45,15 +45,35 @@ const localApi = (): Plugin => ({
   },
 });
 
-/** Gambar pratinjau link harus memakai alamat lengkap, karena WhatsApp mengabaikan alamat relatif. */
-const linkPreview = (env: Record<string, string>): Plugin => ({
-  name: 'pratinjau-link',
-  transformIndexHtml(html) {
-    const host = env.VERCEL_PROJECT_PRODUCTION_URL;
-    const origin = env.VITE_SELF_ORDER_URL || (host ? `https://${host}` : '');
-    return html.replaceAll('%ALAMAT%', origin.replace(/\/+$/, ''));
-  },
-});
+/** Alamat lengkap situs untuk pratinjau link dan mesin pencari, karena WhatsApp mengabaikan alamat relatif. */
+const siteAddress = (env: Record<string, string>): Plugin => {
+  const host = env.VERCEL_PROJECT_PRODUCTION_URL;
+  const origin = (
+    env.VITE_SELF_ORDER_URL || (host ? `https://${host}` : '')
+  ).replace(/\/+$/, '');
+  return {
+    name: 'alamat-situs',
+    transformIndexHtml: (html) =>
+      (origin
+        ? html
+        : html.replace(/.*(?:rel="canonical"|property="og:url").*\n/g, '')
+      ).replaceAll('%ALAMAT%', origin),
+    generateBundle() {
+      const robots = 'User-agent: *\nAllow: /\n';
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: origin ? `${robots}\nSitemap: ${origin}/sitemap.xml\n` : robots,
+      });
+      if (origin)
+        this.emitFile({
+          type: 'asset',
+          fileName: 'sitemap.xml',
+          source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin}/</loc></url></urlset>\n`,
+        });
+    },
+  };
+};
 
 export default defineConfig(({ mode, command }) => {
   if (command === 'serve')
@@ -66,7 +86,7 @@ export default defineConfig(({ mode, command }) => {
     plugins: [
       react(),
       localApi(),
-      linkPreview({
+      siteAddress({
         ...loadEnv(mode, process.cwd(), ''),
         ...process.env,
       } as Record<string, string>),

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "api/*.ts",
+    "public/firebase-messaging-sw.js",
+    "src/global.d.ts",
+    "tests/**/*.{ts,mjs}",
+    "vitest.server.config.ts"
+  ],
+  "project": [
+    "src/**/*.{ts,tsx}",
+    "api/**/*.ts",
+    "server/**/*.ts",
+    "shared/**/*.ts",
+    "tests/**/*.{ts,mjs}",
+    "public/*.js"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": [
+    "@fontsource-variable/plus-jakarta-sans",
+    "axe-core"
+  ],
+  "ignoreIssues": {
+    "src/banner/**": [
+      "exports"
+    ]
+  }
+}

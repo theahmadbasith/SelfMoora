@@ -42,8 +42,3 @@ export interface ConvertOptions {
     value: number;
   };
 }
-
-export interface ValidationResult {
-  valid: boolean;
-  errors: string[];
-}

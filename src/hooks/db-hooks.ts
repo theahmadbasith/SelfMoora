@@ -17,59 +17,6 @@ export interface Category {
   icon: string;
   needsKitchen?: boolean;
 }
-export interface Product {
-  id?: string | number;
-  name: string;
-  sku: string;
-  categoryId: string | number;
-  price: number;
-  /** Harga biasa, hanya terisi saat harga terjadwal berlaku. */
-  normalPrice?: number;
-  stock: number;
-  unit: string;
-  variants?: ProductVariantGroup[];
-  photo?: string;
-  barcode?: string;
-}
-export interface Transaction {
-  id?: string | number;
-  subtotal: number;
-  discountType: string | null;
-  discountValue: number;
-  discountAmount: number;
-  taxAndService?: number;
-  total: number;
-  paymentMethodId: string | number;
-  paymentAmount: number;
-  payments?: any[];
-  change: number;
-  profit: number;
-  date: Date | string;
-  receiptNumber: string;
-  status: string;
-  kitchenStatus?: string;
-  orderNumber?: string;
-  customerName?: string;
-  tableNumber?: string;
-  remarks?: string;
-  needsKitchen?: boolean;
-  cashierName?: string;
-}
-export interface TransactionItemRecord {
-  id?: string | number;
-  transactionId: string | number;
-  productId: string | number;
-  productName: string;
-  quantity: number;
-  price: number;
-  hpp: number;
-  discountType: string | null;
-  discountValue: number;
-  discountAmount: number;
-  subtotal: number;
-  selectedVariants?: any[];
-  notes?: string;
-}
 export interface StoreSettings {
   id?: string | number;
   /** Nama akun tanpa @. */ instagram?: string;

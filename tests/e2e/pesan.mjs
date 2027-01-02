@@ -1,7 +1,7 @@
 /* Alur pelanggan dari pindai QR sampai pesanan siap, memakai emulator Firestore. Jalankan: npm run test:e2e */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { chromium } from 'playwright';
@@ -14,6 +14,27 @@ const out = 'hasil-e2e';
 mkdirSync(out, { recursive: true });
 if (!getApps().length) initializeApp({ projectId: 'demo-moora' });
 const db = getFirestore();
+const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
+/** Aturan aksesibilitas WCAG A dan AA pada layar yang sedang tampil. */
+async function accessibility(page) {
+  await page.evaluate(AXE);
+  return page.evaluate(async () => {
+    const { violations } = await window.axe.run(document, {
+      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+      resultTypes: ['violations'],
+    });
+    return violations.flatMap(({ id, nodes }) =>
+      nodes.map(({ target, html, any }) => {
+        const data = any.find((check) => check.id === 'color-contrast')?.data;
+        const ratio = data
+          ? ` ${data.fgColor} di ${data.bgColor} = ${data.contrastRatio}`
+          : '';
+        return `${id}${ratio}: ${target.join(' ')} ${html.slice(0, 120)}`;
+      }),
+    );
+  });
+}
+
 const TABLE = 'Teras - 7';
 const seed = {
   'store_settings/s': {
@@ -176,9 +197,12 @@ try {
   page.setDefaultTimeout(15_000);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
+  const barriers = new Set();
   const shot = async (name) => {
     await page.waitForTimeout(700);
     await page.screenshot({ path: `${out}/${name}.png` });
+    for (const problem of await accessibility(page))
+      barriers.add(`${name}: ${problem}`);
   };
 
   await page.goto(`${base}/?outlet=o1&table=${encodeURIComponent(TABLE)}`);
@@ -350,6 +374,11 @@ try {
   }
 
   assert.deepEqual(errors, []);
+  assert.equal(
+    barriers.size,
+    0,
+    `Aksesibilitas:\n- ${[...barriers].join('\n- ')}`,
+  );
   console.log('Alur pelanggan berhasil.');
 } catch (e) {
   const page = browser?.contexts()[0]?.pages()[0];

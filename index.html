@@ -6,10 +6,8 @@
   <meta name="viewport"
     content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-  <!-- Google Fonts Preconnect & Load -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+    href="/node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2" />
 
   <script>
     (function() {
@@ -27,9 +25,9 @@
   <!-- Primary Meta Tags -->
   <title>Moora Self Order</title>
   <meta name="description"
-    content="Self-order menu digital Moora. Scan QR, pilih menu, dan pesan langsung dari meja Anda." />
-  <meta name="keywords" content="self order, menu digital, QR order, pesan makanan, Moora" />
-  <meta name="robots" content="index, follow" />
+    content="Pindai QR di meja, lihat menu dan harganya, lalu pesan langsung dari ponsel. Tanpa antre, tanpa unduh aplikasi." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="%ALAMAT%/" />
   <meta name="theme-color" content="#1668DC" />
   
   <!-- Favicons & PWA Manifest -->
@@ -41,18 +39,18 @@
   <!-- Pratinjau link di WhatsApp dan media sosial. %ALAMAT% diisi saat build. -->
   <meta property="og:type" content="website" />
   <meta property="og:url" content="%ALAMAT%/" />
-  <meta property="og:title" content="Moora Self Order" />
-  <meta property="og:description" content="Pindai QR di meja, pilih menu, lalu pesan langsung dari ponsel Anda." />
+  <meta property="og:title" content="Moora Self Order, pesan mandiri dari meja" />
+  <meta property="og:description" content="Scan QR di meja, pilih menu, lalu pesan dari ponsel. Tanpa antre, tanpa unduh aplikasi." />
   <meta property="og:image" content="%ALAMAT%/og.png" />
   <meta property="og:image:type" content="image/png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Moora Self Order" />
+  <meta property="og:image:alt" content="Moora Self Order: scan QR, pilih menu, pesan" />
   <meta property="og:site_name" content="Moora" />
   <meta property="og:locale" content="id_ID" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Moora Self Order" />
-  <meta name="twitter:description" content="Pindai QR di meja, pilih menu, lalu pesan langsung dari ponsel Anda." />
+  <meta name="twitter:title" content="Moora Self Order, pesan mandiri dari meja" />
+  <meta name="twitter:description" content="Scan QR di meja, pilih menu, lalu pesan dari ponsel. Tanpa antre, tanpa unduh aplikasi." />
   <meta name="twitter:image" content="%ALAMAT%/og.png" />
 
   <!-- Apple PWA -->
@@ -67,38 +65,25 @@
   <meta name="msapplication-TileColor" content="#FFFFFF" />
   <meta name="msapplication-config" content="none" />
   
-  <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    "name": "Moora",
-    "applicationCategory": "FoodEstablishment",
-    "operatingSystem": "Web Browser, Android, iOS",
-    "offers": {
-      "@type": "Offer",
-      "price": "0",
-      "priceCurrency": "IDR"
-    },
-    "description": "Self-order menu digital Moora. Scan QR, pilih menu, dan pesan langsung dari meja Anda.",
+    "@type": "WebApplication",
+    "name": "Moora Self Order",
+    "url": "%ALAMAT%/",
     "image": "%ALAMAT%/og.png",
-    "author": {
-      "@type": "Organization",
-      "name": "Moora"
-    },
+    "description": "Menu digital untuk memesan langsung dari meja lewat QR.",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
     "inLanguage": "id-ID",
-    "featureList": [
-      "Self Order QR",
-      "Menu Digital",
-      "Pemesanan Real-time",
-      "Riwayat Pesanan"
-    ]
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "IDR" }
   }
   </script>
 </head>
 
 <body class="customer-theme">
   <div id="root"></div>
+  <noscript>Aktifkan JavaScript untuk melihat menu dan memesan.</noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 

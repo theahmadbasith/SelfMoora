@@ -501,5 +501,3 @@ export function roughHeight(layer: Layer): number {
     layer.leading
   );
 }
-export const canvasHeight = (design: Pick<BannerDesign, 'ratio'>): number =>
-  heightOf(design.ratio) * 100;
