@@ -116,8 +116,17 @@ const putOrders = (rows: any[]) => {
   watch().catch((e) => console.warn('[status]', e.message));
 };
 
-export async function loadOrders() {
-  const ids = getLocalTransactionIds();
+/** `openOnly` hanya menanyakan pesanan yang masih berjalan, karena riwayat yang selesai tidak berubah lagi. */
+export async function loadOrders(openOnly = false) {
+  const saved = getLocalTransactionIds();
+  const finished = new Set(
+    (state.tables.transactions ?? [])
+      .filter((o) => !isOpenOrder(o))
+      .map((o) => String(o.id)),
+  );
+  const ids = openOnly
+    ? saved.filter((id) => !finished.has(String(id)))
+    : saved;
   if (!ids.length) return set({ ordersLoaded: true });
   try {
     putOrders((await request(`orders?ids=${ids.slice(-30).join(',')}`)).orders);
@@ -132,6 +141,10 @@ export const isOpenOrder = (o: any) =>
   (o.status === 'belum lunas' || o.kitchen_status !== 'diantarkan') &&
   Date.now() - Date.parse(o.date) < 86_400_000;
 
+/** Koneksi langsung ke database sedang hidup, jadi pertanyaan berkala cukup sesekali. */
+let live = false;
+let lastAsk = 0;
+const LIVE_POLL_MS = 5 * 60_000;
 const watching = new Map<string, () => void>();
 /** Mendengarkan dokumen status tiap pesanan yang masih berjalan. Isinya hanya status, tanpa data pelanggan. */
 async function watch() {
@@ -168,16 +181,20 @@ async function watch() {
             (s.status !== known.status ||
               (s.kitchen_status ?? null) !== (known.kitchen_status ?? null))
           )
-            void loadOrders();
+            void loadOrders(true);
+          live = !snap.metadata.fromCache;
         },
-        (e) => console.warn('[status]', e.code),
+        (e) => {
+          live = false;
+          console.warn('[status]', e.code);
+        },
       ),
     );
   }
 }
 
 let started = false;
-/** Menu diperbarui tiap menit, pesanan tiap 30 detik sebagai cadangan bila koneksi langsung putus. */
+/** Menu diperbarui tiap menit, pesanan tiap 30 detik hanya bila koneksi langsung putus. */
 export function startSync() {
   if (started) return;
   started = true;
@@ -192,8 +209,11 @@ export function startSync() {
   );
   setInterval(
     visible(() => {
-      if ((state.tables.transactions ?? []).some(isOpenOrder))
-        void loadOrders();
+      if (!(state.tables.transactions ?? []).some(isOpenOrder)) return;
+      if (live && navigator.onLine && Date.now() - lastAsk < LIVE_POLL_MS)
+        return;
+      lastAsk = Date.now();
+      void loadOrders(true);
     }),
     30_000,
   );
@@ -201,9 +221,13 @@ export function startSync() {
     'visibilitychange',
     visible(() => {
       void loadMenu();
-      void loadOrders();
+      void loadOrders(true);
     }),
   );
+  // Kabar push kadang tiba lebih dulu daripada koneksi langsung yang baru bangun.
+  navigator.serviceWorker?.addEventListener('message', (event) => {
+    if (event.data?.mooraStage) void loadOrders(true);
+  });
 }
 
 export async function placeOrder(order: NewOrder) {

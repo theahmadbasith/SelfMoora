@@ -335,6 +335,31 @@ describe('nomor antrian dan tempat', () => {
     const second = await createOrder(db, body());
     expect([first.queue_number, second.queue_number]).toEqual(['W1', 'W2']);
   });
+  it('25 pelanggan memesan bersamaan: nomor tidak kembar dan stok tepat habis', async () => {
+    await db.doc('outlet_products/o1_kopi').update({ stock: 20 });
+    const results = await Promise.allSettled(
+      Array.from({ length: 25 }, () =>
+        createOrder(
+          db,
+          body({
+            items: [
+              {
+                productId: 'kopi',
+                quantity: 1,
+                variants: [{ groupName: 'Ukuran', optionName: 'Besar' }],
+              },
+            ],
+          }),
+        ),
+      ),
+    );
+    const saved = results.flatMap((r) =>
+      r.status === 'fulfilled' ? [r.value.queue_number] : [],
+    );
+    expect(saved).toHaveLength(20);
+    expect(new Set(saved).size).toBe(20);
+    expect(await stock()).toBe(0);
+  }, 60_000);
   it('outlet antrian menerima makan di tempat tanpa meja, outlet bermeja tidak', async () => {
     await expect(
       createOrder(db, body({ table: 'Makan di Tempat' })),
