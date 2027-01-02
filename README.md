@@ -12,7 +12,7 @@ Web pemesanan untuk pelanggan Moora. Pelanggan memindai QR di meja, memilih menu
 | Folder | Isi |
 | --- | --- |
 | `api/` | Titik masuk fungsi Vercel |
-| `server/` | Katalog, pesanan, pembayaran, kabar siap |
+| `server/` | Katalog, pesanan, pembayaran, kabar pelanggan |
 | `shared/` | Rumus harga untuk layar dan server |
 | `src/data/` | Pengambilan dan penyimpanan data di layar |
 | `src/customer/` | Halaman pelanggan |
@@ -25,6 +25,12 @@ Web pemesanan untuk pelanggan Moora. Pelanggan memindai QR di meja, memilih menu
 3. Di Moora POS, isi alamat web ini di **Self Order > Pengaturan**.
 
 Alamat pemberitahuan Midtrans dikirim otomatis pada tiap pembayaran (`/api/midtrans`).
+
+## Kabar untuk pelanggan
+
+Pelanggan yang mengizinkan notifikasi dikabari saat pembayarannya diterima, pesanannya dimasak, siap, atau dibatalkan, walau halamannya sudah ditutup. Kasir dan dapur memicunya lewat `/api/ready`; server membaca sendiri tahap pesanannya dan mengirim tiap tahap satu kali. Butuh `FIREBASE_SERVICE_ACCOUNT` dan `VITE_VAPID_PUBLIC_KEY`.
+
+Saat halaman ditutup, bunyinya memakai bunyi notifikasi perangkat karena browser tidak mengizinkan suara sendiri. Di iPhone, halaman harus ditambahkan ke Layar Utama dulu.
 
 ## Pengembangan
 
