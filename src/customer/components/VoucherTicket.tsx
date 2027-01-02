@@ -83,7 +83,7 @@ export default function VoucherTicket({ voucher: v, action, hint }: Props) {
             <p className="truncate font-mono text-[15px] font-bold tracking-wide text-slate-900 dark:text-white">
               {v.code}
             </p>
-            <p className="mt-0.5 text-[13px] leading-snug text-slate-500 dark:text-slate-400">
+            <p className="mt-0.5 text-[13px] leading-snug text-slate-600 dark:text-slate-400">
               {terms(v).join('. ')}
             </p>
             {hint && (

@@ -20,6 +20,13 @@ export default {
     },
     extend: {
       fontFamily: { sans: ["'Plus Jakarta Sans'", 'system-ui', 'sans-serif'] },
+      // Tulisan berwarna tema lebih terang di mode gelap daripada tombolnya, supaya keduanya terbaca.
+      textColor: {
+        primary: {
+          DEFAULT: 'hsl(var(--primary-text))',
+          foreground: 'hsl(var(--primary-foreground))',
+        },
+      },
       colors: {
         border: 'hsl(var(--border))',
         input: 'hsl(var(--input))',

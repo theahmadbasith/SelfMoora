@@ -67,7 +67,7 @@ export function ListRow({
           {title}
         </span>
         {note && (
-          <span className="mt-0.5 block text-sm leading-snug text-slate-500 dark:text-slate-400">
+          <span className="mt-0.5 block text-sm leading-snug text-slate-600 dark:text-slate-400">
             {note}
           </span>
         )}
@@ -112,7 +112,7 @@ export function PageHeader({
           {title}
         </h1>
         {note && (
-          <p className="truncate text-sm text-slate-500 dark:text-slate-400">
+          <p className="truncate text-sm text-slate-600 dark:text-slate-400">
             {note}
           </p>
         )}

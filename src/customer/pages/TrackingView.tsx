@@ -96,7 +96,7 @@ export default function TrackingView({
             <h1 className="mt-4 text-xl font-bold text-slate-900 dark:text-white">
               Belum ada pesanan berjalan
             </h1>
-            <p className="mt-1.5 max-w-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1.5 max-w-xs text-slate-600 dark:text-slate-400">
               Setelah memesan, statusnya bisa diikuti di sini.
             </p>
             <button
@@ -171,7 +171,7 @@ export default function TrackingView({
 
       {!accepted ? (
         <Panel className="text-center">
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
             Total tagihan
           </p>
           <p className="text-3xl font-extrabold tabular-nums text-slate-900 dark:text-white">
@@ -180,7 +180,7 @@ export default function TrackingView({
           <h2 className="mt-5 text-lg font-bold text-slate-900 dark:text-white">
             {waiting.title}
           </h2>
-          <p className="mx-auto mb-1 mt-1 max-w-xs text-sm text-slate-500 dark:text-slate-400">
+          <p className="mx-auto mb-1 mt-1 max-w-xs text-sm text-slate-600 dark:text-slate-400">
             {waiting.note}
           </p>
           {order.paymentChannel === 'online' && (
@@ -249,13 +249,13 @@ export default function TrackingView({
                         'font-semibold leading-snug',
                         done || active
                           ? 'text-slate-900 dark:text-white'
-                          : 'text-slate-500 dark:text-slate-400',
+                          : 'text-slate-600 dark:text-slate-400',
                       )}
                     >
                       {step.title}
                     </h3>
                     {(active || (finished && index === steps.length - 1)) && (
-                      <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
                         {step.note}
                       </p>
                     )}

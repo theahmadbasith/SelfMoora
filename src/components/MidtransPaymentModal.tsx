@@ -287,7 +287,7 @@ export function MidtransPaymentModal({
                 <span className="min-w-0">
                   <b className="block font-semibold">{choice.name}</b>
                   {choice.desc && (
-                    <span className="block text-sm leading-snug text-slate-500 dark:text-slate-400">
+                    <span className="block text-sm leading-snug text-slate-600 dark:text-slate-400">
                       {choice.desc}
                     </span>
                   )}

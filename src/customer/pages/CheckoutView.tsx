@@ -225,7 +225,7 @@ export default function CheckoutView({
           type="button"
           aria-label="Kosongkan keranjang"
           onClick={() => setDialog('kosongkan')}
-          className="grid size-11 place-items-center rounded-full text-slate-500 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10"
+          className="grid size-11 place-items-center rounded-full text-slate-600 hover:bg-red-50 hover:text-red-600 dark:text-slate-400 dark:hover:bg-red-500/10"
         >
           <Trash2 size={20} />
         </button>
@@ -283,7 +283,7 @@ export default function CheckoutView({
                 <span className="block font-semibold text-slate-900 dark:text-white">
                   {method?.name ?? 'Pilih cara bayar'}
                 </span>
-                <span className="mt-0.5 block text-sm leading-snug text-slate-500 dark:text-slate-400">
+                <span className="mt-0.5 block text-sm leading-snug text-slate-600 dark:text-slate-400">
                   {method ? howItWorks(method) : 'Tunai, QRIS, atau transfer'}
                 </span>
               </span>
@@ -322,7 +322,7 @@ export default function CheckoutView({
 
       <div className="sticky bottom-0 z-30 border-t border-slate-200/80 bg-white/95 px-4 pb-[calc(0.875rem+env(safe-area-inset-bottom))] pt-3.5 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95">
         <div className="flex items-center gap-4">
-          <p className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
+          <p className="shrink-0 text-sm text-slate-600 dark:text-slate-400">
             Total
             <b className="block text-lg leading-tight tabular-nums text-slate-900 dark:text-white">
               {FORMAT_IDR(total)}

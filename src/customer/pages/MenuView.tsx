@@ -156,7 +156,7 @@ export default function MenuView({
               <Search
                 aria-hidden="true"
                 size={18}
-                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"
+                className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-600"
               />
               <input
                 type="search"
@@ -171,7 +171,7 @@ export default function MenuView({
                   type="button"
                   aria-label="Hapus pencarian"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-xl text-slate-500"
+                  className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-xl text-slate-600"
                 >
                   <X size={18} />
                 </button>
@@ -198,7 +198,7 @@ export default function MenuView({
           <section key={String(category.id)} aria-label={category.name}>
             <h2 className="mb-3 flex items-baseline gap-2 px-0.5 text-lg font-bold text-slate-900 dark:text-white">
               {category.name}
-              <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
+              <span className="text-sm font-normal text-slate-600 dark:text-slate-400">
                 {items.length} menu
               </span>
             </h2>
@@ -226,7 +226,7 @@ export default function MenuView({
             <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">
               {products.length ? 'Menu tidak ditemukan' : 'Menu belum tersedia'}
             </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               {products.length
                 ? 'Coba kata lain atau lihat semua kategori.'
                 : 'Outlet ini belum memasang menunya.'}

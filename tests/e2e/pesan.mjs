@@ -19,10 +19,16 @@ const AXE = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 async function accessibility(page) {
   await page.evaluate(AXE);
   return page.evaluate(async () => {
-    const { violations } = await window.axe.run(document, {
-      runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
-      resultTypes: ['violations'],
-    });
+    const { violations } = await window.axe.run(
+      // Isi banner adalah rancangan pengguna, dan kabar singkat dipotret saat masih memudar.
+      { exclude: ['[data-motion]', '[data-sonner-toaster]'] },
+      {
+        runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'],
+        resultTypes: ['violations'],
+        // Masih percobaan di axe: menganggap harga di kartu menu bagian dari nama tombolnya.
+        rules: { 'label-content-name-mismatch': { enabled: false } },
+      },
+    );
     return violations.flatMap(({ id, nodes }) =>
       nodes.map(({ target, html, any }) => {
         const data = any.find((check) => check.id === 'color-contrast')?.data;

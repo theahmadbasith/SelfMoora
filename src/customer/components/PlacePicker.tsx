@@ -38,7 +38,7 @@ export default function PlacePicker({
             <span>
               {label}
               {area && (
-                <span className="block text-xs font-normal text-slate-500 dark:text-slate-400">
+                <span className="block text-xs font-normal text-slate-600 dark:text-slate-400">
                   {area}
                 </span>
               )}

@@ -35,7 +35,7 @@ export default function BottomNav({
                   'flex size-full flex-col items-center justify-center gap-0.5 text-xs font-semibold',
                   active
                     ? 'text-primary'
-                    : 'text-slate-500 dark:text-slate-400',
+                    : 'text-slate-600 dark:text-slate-400',
                 )}
               >
                 <span

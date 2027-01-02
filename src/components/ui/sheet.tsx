@@ -103,7 +103,7 @@ export function Sheet({
                 {title}
               </DialogPrimitive.Title>
               {note && (
-                <DialogPrimitive.Description className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                <DialogPrimitive.Description className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
                   {note}
                 </DialogPrimitive.Description>
               )}
@@ -111,7 +111,7 @@ export function Sheet({
             {!locked && (
               <DialogPrimitive.Close
                 aria-label="Tutup"
-                className="-mr-1.5 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="-mr-1.5 -mt-1 grid size-11 shrink-0 place-items-center rounded-full text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <X size={20} />
               </DialogPrimitive.Close>

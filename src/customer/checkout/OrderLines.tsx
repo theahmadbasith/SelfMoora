@@ -59,12 +59,12 @@ export default function OrderLines({ cart, onQuantity, onAddMore }: Props) {
                   {item.name}
                 </h3>
                 {variants.length > 0 && (
-                  <p className="mt-0.5 text-sm leading-snug text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-sm leading-snug text-slate-600 dark:text-slate-400">
                     {variants.map((variant) => variant.optionName).join(', ')}
                   </p>
                 )}
                 {item.notes && (
-                  <p className="mt-0.5 text-sm italic leading-snug text-slate-500 dark:text-slate-400">
+                  <p className="mt-0.5 text-sm italic leading-snug text-slate-600 dark:text-slate-400">
                     {item.notes}
                   </p>
                 )}

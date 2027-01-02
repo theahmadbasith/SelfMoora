@@ -92,7 +92,7 @@ export default function SplitSlider({ total, portions, onChange }: Props) {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-center text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-2 text-center text-sm text-slate-600 dark:text-slate-400">
         Geser batasnya atau ketik nominalnya.
       </p>
     </div>

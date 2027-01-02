@@ -183,7 +183,7 @@ export default function SplitSheet({
                 <b className="tabular-nums">{FORMAT_IDR(amount)}</b>
               ) : (
                 <label className="flex h-11 w-36 items-center gap-1.5 rounded-xl border border-slate-300 px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 dark:border-slate-600">
-                  <span className="text-sm text-slate-500 dark:text-slate-400">
+                  <span className="text-sm text-slate-600 dark:text-slate-400">
                     Rp
                   </span>
                   <input
@@ -243,7 +243,7 @@ export default function SplitSheet({
           ))}
         </ul>
         {!qris && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Tiap orang membayar bagiannya di kasir.
           </p>
         )}

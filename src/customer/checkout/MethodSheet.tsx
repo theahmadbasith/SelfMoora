@@ -50,7 +50,7 @@ export default function MethodSheet({
                 <PaymentLogo method={method} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{method.name}</span>
-                  <span className="mt-0.5 block text-sm leading-snug text-slate-500 dark:text-slate-400">
+                  <span className="mt-0.5 block text-sm leading-snug text-slate-600 dark:text-slate-400">
                     {howItWorks(method)}
                   </span>
                 </span>

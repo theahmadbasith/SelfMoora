@@ -123,7 +123,7 @@ export default function HistoryView({
             <h2 className="mt-4 text-lg font-bold text-slate-900 dark:text-white">
               Belum ada pesanan
             </h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
               Pesanan dari perangkat ini tersimpan di sini.
             </p>
             <button
@@ -149,7 +149,7 @@ export default function HistoryView({
                         <b className="block truncate text-slate-900 dark:text-white">
                           {order.receiptNumber}
                         </b>
-                        <span className="block text-sm text-slate-500 dark:text-slate-400">
+                        <span className="block text-sm text-slate-600 dark:text-slate-400">
                           {when(order.date)}
                         </span>
                       </span>
@@ -163,7 +163,7 @@ export default function HistoryView({
                         .join(', ')}
                     </span>
                     <span className="mt-3 flex items-baseline justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-                      <span className="text-sm text-slate-500 dark:text-slate-400">
+                      <span className="text-sm text-slate-600 dark:text-slate-400">
                         {placeText(order.tableNumber)}
                       </span>
                       <b className="text-lg tabular-nums text-slate-900 dark:text-white">

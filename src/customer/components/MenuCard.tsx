@@ -68,7 +68,7 @@ function MenuCard({ item, quantity, onOpen, onAdd, onRemove }: Props) {
             className={cn(
               'line-clamp-2 text-[15px] font-semibold leading-snug',
               empty
-                ? 'text-slate-500 dark:text-slate-400'
+                ? 'text-slate-600 dark:text-slate-400'
                 : 'text-slate-900 dark:text-white',
             )}
           >
@@ -82,7 +82,7 @@ function MenuCard({ item, quantity, onOpen, onAdd, onRemove }: Props) {
           className={cn(
             'font-bold tabular-nums',
             empty
-              ? 'text-slate-500 dark:text-slate-400'
+              ? 'text-slate-600 dark:text-slate-400'
               : 'text-slate-900 dark:text-white',
             plain && quantity > 0 && 'max-sm:hidden',
           )}

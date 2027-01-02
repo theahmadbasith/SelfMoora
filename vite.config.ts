@@ -103,7 +103,6 @@ export default defineConfig(({ mode, command }) => {
               )
             )
               return 'react';
-            if (id.includes('/node_modules/@radix-ui/')) return 'radix';
             return undefined;
           },
         },

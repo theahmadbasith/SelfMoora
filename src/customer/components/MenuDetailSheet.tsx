@@ -97,7 +97,7 @@ export default function MenuDetailSheet({
       footer={
         <div className="space-y-3.5">
           <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
               {missing ? `Pilih ${missing.name.toLowerCase()} dulu` : 'Total'}
               <b className="block text-xl leading-tight tabular-nums text-slate-900 dark:text-white">
                 {FORMAT_IDR(total)}
@@ -150,7 +150,7 @@ export default function MenuDetailSheet({
           <fieldset key={group.name}>
             <legend className="mb-2.5 flex w-full items-baseline justify-between gap-3">
               <span className="font-bold">{group.name}</span>
-              <span className="text-sm font-normal text-slate-500 dark:text-slate-400">
+              <span className="text-sm font-normal text-slate-600 dark:text-slate-400">
                 {group.required
                   ? 'Wajib, pilih satu'
                   : group.type === 'single'
@@ -191,7 +191,7 @@ export default function MenuDetailSheet({
                       {option.name}
                     </span>
                     {option.price > 0 && (
-                      <span className="text-sm tabular-nums text-slate-500 dark:text-slate-400">
+                      <span className="text-sm tabular-nums text-slate-600 dark:text-slate-400">
                         +{FORMAT_IDR(option.price)}
                       </span>
                     )}

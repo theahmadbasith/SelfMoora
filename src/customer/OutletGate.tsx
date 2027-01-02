@@ -27,7 +27,7 @@ export default function OutletGate() {
             <h1 className="text-xl font-bold text-center text-slate-900 dark:text-white">
               Pilih outlet
             </h1>
-            <p className="text-sm text-center text-slate-500 dark:text-slate-400 mt-1 mb-6">
+            <p className="text-sm text-center text-slate-600 dark:text-slate-400 mt-1 mb-6">
               Menu dan harga bisa berbeda di tiap outlet.
             </p>
             <div className="space-y-3">
@@ -45,7 +45,7 @@ export default function OutletGate() {
                       {o.name}
                     </span>
                     {o.address && (
-                      <span className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                      <span className="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                         <MapPin size={12} className="shrink-0" />
                         <span className="truncate">{o.address}</span>
                       </span>
@@ -60,7 +60,7 @@ export default function OutletGate() {
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">
               Menu belum bisa dibuka
             </h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 mb-6">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-2 mb-6">
               {message ||
                 'Belum ada outlet yang melayani pesanan lewat web. Silakan pesan di kasir.'}
             </p>

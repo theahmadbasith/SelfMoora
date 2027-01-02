@@ -62,7 +62,7 @@ export default function CustomerInfoModal({
           <label className="block text-sm font-semibold">
             Nomor WhatsApp
             {ask === 'opsional' && (
-              <span className="font-normal text-slate-500 dark:text-slate-400">
+              <span className="font-normal text-slate-600 dark:text-slate-400">
                 {' '}
                 (boleh dikosongkan)
               </span>
@@ -86,7 +86,7 @@ export default function CustomerInfoModal({
               className={
                 wrong
                   ? 'mt-1.5 block font-normal text-red-600 dark:text-red-400'
-                  : 'mt-1.5 block font-normal text-slate-500 dark:text-slate-400'
+                  : 'mt-1.5 block font-normal text-slate-600 dark:text-slate-400'
               }
             >
               {wrong
@@ -97,12 +97,12 @@ export default function CustomerInfoModal({
         )}
         <PlacePicker options={places} value={place} onChange={setPlace} />
         {places.length === 1 && places[0] === TAKEAWAY && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Makan di sini? Pindai QR di meja Anda.
           </p>
         )}
         {place === DINE_IN && (
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Bebas pilih tempat duduk. Pesanan dipanggil dengan nomor antrian.
           </p>
         )}

@@ -23,6 +23,8 @@
     --popover-foreground: 215 25% 12%;
 
     --primary: 221 83% 53%;
+
+    --primary-text: 221 83% 53%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 215 20% 94%;
@@ -65,6 +67,8 @@
     --popover-foreground: 210 20% 95%;
 
     --primary: 217 91% 60%;
+
+    --primary-text: 217 91% 60%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 215 20% 18%;

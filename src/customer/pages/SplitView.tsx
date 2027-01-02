@@ -244,7 +244,7 @@ export default function SplitView({
                 )}
               </span>
               <p className="min-w-0 flex-1">
-                <span className="block text-sm text-slate-500 dark:text-slate-400">
+                <span className="block text-sm text-slate-600 dark:text-slate-400">
                   Orang ke-{index + 1},{' '}
                   {part.method === 'qris' ? 'QRIS' : 'tunai'}
                 </span>
@@ -273,7 +273,7 @@ export default function SplitView({
           ))}
         </ul>
         {!allPaid && (
-          <p className="px-2 text-center text-sm text-slate-500 dark:text-slate-400">
+          <p className="px-2 text-center text-sm text-slate-600 dark:text-slate-400">
             Halaman ini diperbarui sendiri setiap ada pembayaran yang masuk.
           </p>
         )}
@@ -311,13 +311,13 @@ export default function SplitView({
         }
       >
         <div className="rounded-2xl bg-slate-100 p-5 text-center dark:bg-slate-800">
-          <p className="text-sm text-slate-500 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             Nomor pesanan
           </p>
           <p className="mt-0.5 break-all text-xl font-extrabold">
             {order?.receipt_number ?? '-'}
           </p>
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-4 text-sm text-slate-600 dark:text-slate-400">
             Bagian orang ke-{(cash ?? 0) + 1}
           </p>
           <p className="mt-0.5 text-3xl font-extrabold tabular-nums text-primary">

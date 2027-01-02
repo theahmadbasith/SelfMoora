@@ -1,3 +1,5 @@
+import { contrast, hexToRgb } from './color';
+
 /** Warna tema toko. Semua permukaan berwarna di aplikasi diturunkan dari satu pilihan ini. */
 export type Hsl = [hue: number, saturation: number, lightness: number];
 
@@ -123,6 +125,29 @@ export const seriesOf = (
   ];
 };
 
+/** Campuran dua warna, sama seperti `bg-primary/15` di atas sebuah permukaan. */
+function blend(top: string, under: string, amount: number): string {
+  const [a, b] = [hexToRgb(top), hexToRgb(under)];
+  return `#${a
+    .map((part, i) => Math.round(part * amount + b[i] * (1 - amount)))
+    .map((part) => part.toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+/** Menggelapkan atau menerangkan warna sedikit demi sedikit sampai kontrasnya memenuhi WCAG AA. */
+function readable([h, s, l]: Hsl, background: string, step: 1 | -1): Hsl {
+  let light = Math.round(l);
+  while (
+    light > 0 &&
+    light < 100 &&
+    contrast(hslToHex([h, s, light]), background) < 4.6
+  )
+    light += step;
+  return [h, s, light];
+}
+/** Permukaan paling sulit untuk tulisan berwarna tema: kartu dengan lapisan tipis warna yang sama. */
+const surfaceOf = (fill: string, dark: boolean) =>
+  blend(fill, dark ? '#1b273a' : '#f4f7fb', 0.15);
+
 /**
  * Semua variabel CSS yang ikut berubah bersama tema. `brand-*` dipakai permukaan berwarna dengan tulisan putih:
  * kecerahannya dibatasi supaya tulisannya tetap terbaca di tema yang terang seperti kuning dan oranye.
@@ -132,7 +157,12 @@ export function themeVariables(
   dark: boolean,
 ): Record<string, string> {
   const theme = themeOf(hue);
-  const primary = dark ? theme.dark : theme.light;
+  const primary = readable(dark ? theme.dark : theme.light, '#ffffff', -1);
+  const ink = readable(
+    dark ? theme.dark : primary,
+    surfaceOf(hslToHex(primary), dark),
+    dark ? 1 : -1,
+  );
   const [h, s, l] = theme.light;
   const top = Math.min(l, 42);
   const series = Object.fromEntries(
@@ -140,6 +170,7 @@ export function themeVariables(
   );
   return {
     '--primary': triple(primary),
+    '--primary-text': triple(ink),
     '--ring': triple(primary),
     '--brand-from': triple([h, s, dark ? top * 0.86 : top]),
     '--brand-to': triple([h, Math.min(s, 82), top * (dark ? 0.44 : 0.56)]),

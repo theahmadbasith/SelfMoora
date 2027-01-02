@@ -59,7 +59,7 @@ export default function ManualPaySheet({
   const copyRow = (label: string, value: string, text: string) => (
     <div className="flex items-center justify-between gap-3 p-3 pl-4">
       <p className="min-w-0">
-        <span className="block text-sm text-slate-500 dark:text-slate-400">
+        <span className="block text-sm text-slate-600 dark:text-slate-400">
           {label}
         </span>
         <b className="block break-all text-lg leading-snug tabular-nums">
@@ -123,7 +123,7 @@ export default function ManualPaySheet({
               onCanvasRendered={setImage}
               className="mx-auto aspect-[400/580] h-auto w-full max-w-[17rem] rounded-2xl border border-slate-200"
             />
-            <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-3 text-sm text-slate-600 dark:text-slate-400">
               Pindai dengan aplikasi bank atau dompet digital. Nominalnya sudah
               terisi.
             </p>
@@ -160,7 +160,7 @@ export default function ManualPaySheet({
             )}
           {method.category !== 'qris' &&
             (method.bankName || method.accountName) && (
-              <p className="p-3 pl-4 text-sm text-slate-500 dark:text-slate-400">
+              <p className="p-3 pl-4 text-sm text-slate-600 dark:text-slate-400">
                 {method.bankName}
                 <b className="block text-base text-slate-900 dark:text-white">
                   {method.accountName}

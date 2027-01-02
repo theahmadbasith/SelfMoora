@@ -148,11 +148,11 @@ export default function LandingView({
             <span className="block font-bold text-slate-900 dark:text-white">
               {placeText(tableNumber)}
             </span>
-            <span className="text-sm text-slate-500 dark:text-slate-400">
+            <span className="text-sm text-slate-600 dark:text-slate-400">
               Mulai pesan
             </span>
           </span>
-          <ArrowRight size={20} className="text-slate-500" />
+          <ArrowRight size={20} className="text-slate-600" />
         </button>
         {settings?.selfOrderOpen === false && (
           <p
@@ -179,7 +179,7 @@ export default function LandingView({
                   onClick={() => openMenu(String(c.id))}
                   className="w-20 shrink-0 text-center"
                 >
-                  <span className="mx-auto grid size-[4.5rem] place-items-center rounded-2xl border border-slate-100 bg-white text-3xl text-slate-500 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+                  <span className="mx-auto grid size-[4.5rem] place-items-center rounded-2xl border border-slate-100 bg-white text-3xl text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                     {c.icon || <Store size={26} strokeWidth={1.5} />}
                   </span>
                   <span className="mt-2 block truncate text-xs font-semibold text-slate-600 dark:text-slate-300">

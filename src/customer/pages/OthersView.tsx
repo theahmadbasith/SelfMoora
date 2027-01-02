@@ -33,7 +33,7 @@ interface Props {
   setIsDarkMode: (dark: boolean) => void;
 }
 const HEADING =
-  'mb-2 px-1 text-sm font-semibold text-slate-500 dark:text-slate-400';
+  'mb-2 px-1 text-sm font-semibold text-slate-600 dark:text-slate-400';
 const SUPPORT: string | undefined = import.meta.env.VITE_TECH_SUPPORT_WA;
 
 /** Profil pelanggan, voucher, dan bantuan. */
@@ -251,7 +251,7 @@ export default function OthersView({
             ))}
           </ul>
         ) : (
-          <div className="py-10 text-center text-slate-500 dark:text-slate-400">
+          <div className="py-10 text-center text-slate-600 dark:text-slate-400">
             <TicketPercent size={40} strokeWidth={1.25} className="mx-auto" />
             <p className="mt-3 text-sm">
               Belum ada voucher. Cek lagi lain waktu.
