@@ -45,6 +45,16 @@ const localApi = (): Plugin => ({
   },
 });
 
+/** Gambar pratinjau link harus memakai alamat lengkap, karena WhatsApp mengabaikan alamat relatif. */
+const linkPreview = (env: Record<string, string>): Plugin => ({
+  name: 'pratinjau-link',
+  transformIndexHtml(html) {
+    const host = env.VERCEL_PROJECT_PRODUCTION_URL;
+    const origin = env.VITE_SELF_ORDER_URL || (host ? `https://${host}` : '');
+    return html.replaceAll('%ALAMAT%', origin.replace(/\/+$/, ''));
+  },
+});
+
 export default defineConfig(({ mode, command }) => {
   if (command === 'serve')
     Object.assign(process.env, {
@@ -53,7 +63,14 @@ export default defineConfig(({ mode, command }) => {
     });
   return {
     server: { host: '::', port: 8080 },
-    plugins: [react(), localApi()],
+    plugins: [
+      react(),
+      localApi(),
+      linkPreview({
+        ...loadEnv(mode, process.cwd(), ''),
+        ...process.env,
+      } as Record<string, string>),
+    ],
     resolve: { alias: { '@': path.resolve(__dirname, './src') } },
     build: {
       chunkSizeWarningLimit: 700,

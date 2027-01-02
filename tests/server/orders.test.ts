@@ -160,6 +160,37 @@ describe('menu', () => {
     for (const hidden of ['hpp', 'secret_note', 'LAMA', 'HEMAT', 'kunci-tes'])
       expect(text).not.toContain(hidden);
   });
+  it('harga terjadwal sama di menu dan di pesanan, tanpa mengubah harga varian', async () => {
+    const rule = {
+      name: 'Jam tenang',
+      type: 'percentage',
+      value: 50,
+      scope: 'product',
+      target_ids: ['kopi'],
+      outlet_ids: ['o1'],
+      days: [],
+      is_active: true,
+    };
+    await db.doc('price_rules/r').set(rule);
+    await db
+      .doc('price_rules/mati')
+      .set({ ...rule, value: 90, is_active: false });
+    const menu = await publicMenu(db, await servingOutlet(db, 'o1'));
+    expect(menu.products).toMatchObject([
+      {
+        id: 'kopi',
+        price: 5_000,
+        normal_price: 10_000,
+        price_rule: 'Jam tenang',
+      },
+    ]);
+    // Dua kopi besar: (5.000 + 3.000) x 2.
+    const order = await createOrder(db, body({ expectedTotal: 16_000 }));
+    expect(order.total).toBe(16_000);
+    await expect(
+      createOrder(db, body({ expectedTotal: 26_000 })),
+    ).rejects.toThrow('Harga baru saja berubah');
+  });
   it('menolak outlet yang self ordernya mati', async () => {
     await expect(servingOutlet(db, 'o2')).rejects.toThrow('belum melayani');
   });

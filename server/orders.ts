@@ -17,8 +17,10 @@ import {
   methodsFor,
   outletMenu,
   outletTables,
+  priceRules,
   servingOutlet,
   storeSettings,
+  timedMenu,
   voucherActive,
   type Row,
 } from './catalog.js';
@@ -136,17 +138,19 @@ export async function createOrder(
 
   const ids = [...new Set(wanted.map((w) => w.productId))];
   const code = text(body.voucherCode, 40).toUpperCase();
-  const [store, methods, categories, vouchers, anyMenu] = await Promise.all([
-    storeSettings(db),
-    methodsFor(db, outlet),
-    db.collection('categories').get(),
-    code ? db.collection('vouchers').get() : null,
-    db
-      .collection('outlet_products')
-      .where('outlet_id', '==', outlet.id)
-      .limit(1)
-      .get(),
-  ]);
+  const [store, methods, categories, vouchers, anyMenu, rules] =
+    await Promise.all([
+      storeSettings(db),
+      methodsFor(db, outlet),
+      db.collection('categories').get(),
+      code ? db.collection('vouchers').get() : null,
+      db
+        .collection('outlet_products')
+        .where('outlet_id', '==', outlet.id)
+        .limit(1)
+        .get(),
+      priceRules(db),
+    ]);
   const table = text(body.table, 80) || TAKEAWAY;
   // Outlet antrian tidak memakai nomor meja, jadi hanya mengenal makan di tempat atau bawa pulang.
   if (
@@ -224,7 +228,12 @@ export async function createOrder(
         'Ada menu yang sudah tidak dijual. Muat ulang menu.',
       );
     const menu = new Map(
-      outletMenu(products, settings, outlet).map((p) => [p.id, p]),
+      timedMenu(
+        outletMenu(products, settings, outlet),
+        rules,
+        outlet.id,
+        now,
+      ).map((p) => [p.id, p]),
     );
 
     const need = new Map<string, number>();

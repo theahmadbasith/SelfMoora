@@ -1,8 +1,9 @@
 import { memo } from 'react';
 import { Plus } from 'lucide-react';
-import { cn, FORMAT_IDR } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import FavoriteButton from './FavoriteButton';
 import MenuPhoto from './MenuPhoto';
+import Price from './Price';
 import QuantityButtons from './QuantityButtons';
 
 /** Stok di bawah angka ini diberitahukan ke pelanggan. */
@@ -86,7 +87,7 @@ function MenuCard({ item, quantity, onOpen, onAdd, onRemove }: Props) {
             plain && quantity > 0 && 'max-sm:hidden',
           )}
         >
-          {FORMAT_IDR(item.price)}
+          <Price item={item} />
         </span>
         {!empty && (
           <span className="pointer-events-auto ml-auto">

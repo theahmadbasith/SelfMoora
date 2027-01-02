@@ -21,7 +21,7 @@ export default function OutletGate() {
   return (
     <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center p-5 font-sans">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-sm p-6 sm:p-8">
-        <img src="/logo.svg" alt="Moora" className="w-14 h-14 mx-auto mb-5" />
+        <img src="/logo.svg" alt="Moora" className="w-24 h-24 mx-auto mb-5" />
         {status === 'choose' && outlets.length > 0 ? (
           <>
             <h1 className="text-xl font-bold text-center text-slate-900 dark:text-white">

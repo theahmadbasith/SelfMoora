@@ -23,6 +23,8 @@ export interface Product {
   sku: string;
   categoryId: string | number;
   price: number;
+  /** Harga biasa, hanya terisi saat harga terjadwal berlaku. */
+  normalPrice?: number;
   stock: number;
   unit: string;
   variants?: ProductVariantGroup[];

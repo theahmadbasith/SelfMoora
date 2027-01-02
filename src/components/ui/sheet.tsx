@@ -14,7 +14,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   title: string;
-  note?: string;
+  note?: ReactNode;
   children: ReactNode;
   /** Tombol utama. Selalu terlihat walau isinya panjang. */
   footer?: ReactNode;

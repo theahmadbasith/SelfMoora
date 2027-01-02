@@ -5,6 +5,7 @@ import type { ProductVariantGroup } from '@/hooks/db-hooks';
 import { cn, FORMAT_IDR } from '@/lib/utils';
 import FavoriteButton from './FavoriteButton';
 import MenuPhoto from './MenuPhoto';
+import Price from './Price';
 import QuantityButtons from './QuantityButtons';
 
 interface Chosen {
@@ -92,7 +93,7 @@ export default function MenuDetailSheet({
       open
       onClose={onClose}
       title={item.name}
-      note={FORMAT_IDR(item.price)}
+      note={<Price item={item} />}
       footer={
         <div className="space-y-3.5">
           <div className="flex items-center justify-between">

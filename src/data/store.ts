@@ -63,6 +63,20 @@ export const asOrder = (o: any) => ({
 });
 
 let menuText = '';
+/** Ikut di alamat menu, supaya harga yang baru berganti tidak diambil dari simpanan CDN. */
+let priceStamp = 0;
+let priceTimer: ReturnType<typeof setTimeout> | undefined;
+function watchPrices(at?: number | null) {
+  clearTimeout(priceTimer);
+  if (!at) return;
+  priceTimer = setTimeout(
+    () => {
+      priceStamp = at;
+      void loadMenu();
+    },
+    Math.max(0, at - Date.now()) + 300,
+  );
+}
 export async function loadMenu() {
   const outlet = currentOutlet();
   try {
@@ -74,7 +88,11 @@ export async function loadMenu() {
       }
       return set({ status: 'choose', outlets, message: '' });
     }
-    const data = await request(`menu?outlet=${encodeURIComponent(outlet)}`);
+    const data = await request(
+      `menu?outlet=${encodeURIComponent(outlet)}${priceStamp ? `&harga=${priceStamp}` : ''}`,
+    );
+    if (data.price_changes_at !== priceStamp)
+      watchPrices(data.price_changes_at);
     const text = JSON.stringify(data);
     if (text === menuText && state.status === 'ready') return;
     menuText = text;
@@ -233,7 +251,14 @@ export function startSync() {
 export async function placeOrder(order: NewOrder) {
   // Dicatat sebelum dikirim, supaya pesanan tetap muncul di Riwayat walau jawabannya hilang di jalan.
   saveLocalTransactionId(order.id);
-  const { order: saved } = await sendOrder(order);
+  const { order: saved } = await sendOrder(order).catch((e: RequestError) => {
+    // Harga atau stok berubah saat pelanggan mengisi pesanan, jadi keranjangnya langsung diperbarui.
+    if (e.status === 409) {
+      priceStamp = Date.now();
+      void loadMenu();
+    }
+    throw e;
+  });
   putOrders([saved]);
   void loadMenu();
   return asOrder(saved);

@@ -86,6 +86,20 @@ const seed = {
     stock: 3,
     category_id: 'm',
   },
+  'price_rules/hemat': {
+    name: 'Hemat mie',
+    type: 'nominal',
+    value: 4000,
+    scope: 'product',
+    target_ids: ['mie'],
+    outlet_ids: ['o1'],
+    days: [],
+    from: '',
+    until: '',
+    start: '',
+    end: '',
+    is_active: true,
+  },
   'payment_methods/tunai': {
     name: 'Tunai',
     category: 'tunai',
@@ -168,8 +182,11 @@ try {
   };
 
   await page.goto(`${base}/?outlet=o1&table=${encodeURIComponent(TABLE)}`);
-  await page.waitForTimeout(1300);
-  await page.screenshot({ path: `${out}/0-pembuka.png` });
+  assert.equal(
+    await page.locator('#boot').count(),
+    0,
+    'web tidak memakai splash',
+  );
   await page.getByPlaceholder(/budi/i).first().fill('Sari');
   await page.getByPlaceholder(/0812/).fill('0812 3456 789');
   await shot('1-data-pemesan');
@@ -195,6 +212,12 @@ try {
   await page.getByRole('button', { name: '+ Keranjang' }).click();
   await page.waitForTimeout(600);
   await shot('4-menu');
+  const mie = page.getByRole('listitem').filter({ hasText: 'Mie Godog' });
+  await mie
+    .locator('s')
+    .getByText(/22\.000/)
+    .waitFor();
+  await mie.getByText(/18\.000/).waitFor();
   await page.getByRole('button', { name: /Checkout/ }).click();
   await page
     .getByRole('list', { name: 'Voucher tersedia' })

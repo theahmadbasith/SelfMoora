@@ -1,4 +1,3 @@
-import { closeSplash, nameSplash, splashLeft } from '@/lib/splash';
 import type { AskPhone } from '../../shared/phone';
 import React, {
   lazy,
@@ -22,10 +21,10 @@ import { reorder, reorderText } from '../../shared/reorder';
 
 // Pages - Code-split
 //
-// Hanya layar pertama (Splash + Landing) dimuat eager. All halaman lain
+// Hanya layar pertama (Landing) dimuat eager. All halaman lain
 // (Menu, Checkout, Tracking, Others, History, Success, Split) beserta BottomNav,
 // MenuDetailSheet, dan CustomerInfoModal di-lazy-load: pelanggan yang baru membuka
-// aplikasi hanya butuh splash lalu landing, jadi memuat semuanya di awal hanya
+// aplikasi hanya butuh landing, jadi memuat semuanya di awal hanya
 // menambah ratusan kB yang tidak pernah dipakai.
 import LandingView from './pages/LandingView';
 
@@ -105,9 +104,9 @@ export default function CustomerApp() {
   const getInitialView = (): string => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      return params.get('view') || 'splash';
+      return params.get('view') || 'landing';
     }
-    return 'splash';
+    return 'landing';
   };
 
   // ==========================================
@@ -454,22 +453,10 @@ export default function CustomerApp() {
     customerName.trim().toLowerCase() === 'tamu' ||
     (askPhone === 'wajib' && !customerPhone);
 
-  // Layar pembuka ada di index.html, jadi animasinya sudah berjalan sebelum aplikasi ini siap.
-  useEffect(() => {
-    nameSplash(storeSettings?.storeName);
-  }, [storeSettings?.storeName]);
-  useEffect(() => {
-    if (viewState !== 'splash') return closeSplash();
-    if (status === 'loading') return;
-    const timer = setTimeout(() => setView('landing', true), splashLeft());
-    return () => clearTimeout(timer);
-  }, [viewState, status, setView]);
-
   // Nama, dan nomor bila diwajibkan outlet, ditanyakan sebelum pelanggan memesan.
   useEffect(() => {
-    if (viewState !== 'splash' && status === 'ready' && unknown)
-      setShowCustomerModal(true);
-  }, [viewState, status, unknown, showCustomerModal]);
+    if (status === 'ready' && unknown) setShowCustomerModal(true);
+  }, [status, unknown, showCustomerModal]);
 
   // ==========================================
   // Business Logic
@@ -583,7 +570,7 @@ export default function CustomerApp() {
   // ==========================================
   // Render
   // ==========================================
-  if (status !== 'ready' && viewState !== 'splash') return <OutletGate />;
+  if (status !== 'ready') return <OutletGate />;
 
   return (
     // Background utama selaras tema; darkmode diterapkan hingga ke akar
@@ -595,7 +582,7 @@ export default function CustomerApp() {
       <Suspense fallback={<PageSkeleton />}>
         {/* Di layar lebar, hanya beranda dan menu yang melebar. */}
         <div
-          className={`app-shell w-full ${['landing', 'menu', 'splash'].includes(viewState) ? 'max-w-[1920px]' : 'max-w-2xl'} mx-auto bg-white dark:bg-slate-950 flex-1 relative flex flex-col md:border-x border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none overflow-hidden transition-all`}
+          className={`app-shell w-full ${['landing', 'menu'].includes(viewState) ? 'max-w-[1920px]' : 'max-w-2xl'} mx-auto bg-white dark:bg-slate-950 flex-1 relative flex flex-col md:border-x border-slate-200 dark:border-slate-800 shadow-sm md:shadow-none overflow-hidden transition-all`}
         >
           <GlobalReadyAlert />
 

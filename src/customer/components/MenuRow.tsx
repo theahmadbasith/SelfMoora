@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
-import { cn, FORMAT_IDR } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import MenuPhoto from './MenuPhoto';
+import Price from './Price';
 
 export const ROW_TITLE =
   'mb-3 text-lg font-bold text-slate-900 dark:text-white';
@@ -64,7 +65,7 @@ export default function MenuRow({
                   {item.name}
                 </span>
                 <span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-primary">
-                  {empty ? 'Habis' : FORMAT_IDR(item.price)}
+                  {empty ? 'Habis' : <Price item={item} />}
                 </span>
               </button>
               {!empty && (

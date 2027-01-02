@@ -30,29 +30,31 @@
     content="Self-order menu digital Moora. Scan QR, pilih menu, dan pesan langsung dari meja Anda." />
   <meta name="keywords" content="self order, menu digital, QR order, pesan makanan, Moora" />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#0670E8" />
+  <meta name="theme-color" content="#1668DC" />
   
   <!-- Favicons & PWA Manifest -->
   <link rel="manifest" href="/manifest.json" />
   <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   
-  <!-- Open Graph / Facebook / WhatsApp -->
+  <!-- Pratinjau link di WhatsApp dan media sosial. %ALAMAT% diisi saat build. -->
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="%ALAMAT%/" />
   <meta property="og:title" content="Moora Self Order" />
-  <meta property="og:description" content="Self-order menu digital Moora. Scan QR, pilih menu, dan pesan langsung dari meja Anda." />
-  <meta property="og:image" content="/icon-512.png" />
-  <meta property="og:image:width" content="512" />
-  <meta property="og:image:height" content="512" />
+  <meta property="og:description" content="Pindai QR di meja, pilih menu, lalu pesan langsung dari ponsel Anda." />
+  <meta property="og:image" content="%ALAMAT%/og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Moora Self Order" />
   <meta property="og:site_name" content="Moora" />
   <meta property="og:locale" content="id_ID" />
-  
-  <!-- Twitter -->
-  <meta property="twitter:card" content="summary" />
-  <meta property="twitter:title" content="Moora Self Order" />
-  <meta property="twitter:description" content="Self-order menu digital Moora. Scan QR, pilih menu, dan pesan langsung dari meja Anda." />
-  <meta property="twitter:image" content="/icon-512.png" />
-  
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Moora Self Order" />
+  <meta name="twitter:description" content="Pindai QR di meja, pilih menu, lalu pesan langsung dari ponsel Anda." />
+  <meta name="twitter:image" content="%ALAMAT%/og.png" />
+
   <!-- Apple PWA -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -79,7 +81,7 @@
       "priceCurrency": "IDR"
     },
     "description": "Self-order menu digital Moora. Scan QR, pilih menu, dan pesan langsung dari meja Anda.",
-    "image": "/icon-512.png",
+    "image": "%ALAMAT%/og.png",
     "author": {
       "@type": "Organization",
       "name": "Moora"
@@ -93,19 +95,9 @@
     ]
   }
   </script>
-  <style>
-    #boot { position: fixed; inset: 0; z-index: 200; display: grid; place-content: center; justify-items: center; gap: 24px; background: linear-gradient(135deg, #1a95ff, #0670e8 55%, #0454b4); color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; transition: opacity .3s; }
-    #boot.tutup { opacity: 0; pointer-events: none; }
-    #boot img { width: 144px; height: 144px; filter: drop-shadow(0 18px 32px rgb(3 48 110 / .35)); }
-    #boot p { margin: 0; padding: 0 24px; text-align: center; font-size: 28px; font-weight: 800; opacity: 0; animation: naik .6s .5s ease-out forwards; }
-    @keyframes naik { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  </style>
 </head>
 
 <body class="customer-theme">
-  <div id="boot"><img src="/splash.svg" alt="" width="144" height="144" /><p>Moora</p></div>
-  <!-- Pesan kesalahan tidak boleh tertutup bila aplikasi gagal mulai. -->
-  <script>setTimeout(function () { var boot = document.getElementById('boot'); if (boot) boot.remove(); }, 10000);</script>
   <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>

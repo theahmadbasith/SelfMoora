@@ -1,4 +1,10 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore';
+import {
+  applyPriceRules,
+  nextPriceChange,
+  readPriceRule,
+  type PriceRule,
+} from '../shared/price-rule.js';
 import { ApiError } from './http.js';
 
 export type Row = DocumentData & { id: string };
@@ -64,12 +70,42 @@ export function outletMenu(
   });
 }
 
+export const priceRules = async (db: Firestore): Promise<PriceRule[]> =>
+  (
+    await db.collection('price_rules').where('is_active', '==', true).get()
+  ).docs.map((d) => readPriceRule(d.data()));
+
+/** Harga terjadwal yang sedang berlaku, dihitung sama seperti di layar kasir. */
+export const timedMenu = (
+  menu: Row[],
+  rules: PriceRule[],
+  outletId: string,
+  now: Date,
+): Row[] =>
+  applyPriceRules(
+    menu.map((p) => ({
+      ...p,
+      price: Number(p.price) || 0,
+      categoryId: p.category_id,
+    })),
+    rules,
+    outletId,
+    now,
+  ).map(({ categoryId: _, normalPrice, priceRule, ...p }: any) => ({
+    ...p,
+    ...(normalPrice === undefined
+      ? {}
+      : { normal_price: normalPrice, price_rule: priceRule }),
+  }));
+
 const PRODUCT = [
   'id',
   'name',
   'sku',
   'category_id',
   'price',
+  'normal_price',
+  'price_rule',
   'stock',
   'track_stock',
   'unit',
@@ -208,6 +244,7 @@ export async function publicMenu(db: Firestore, outlet: Row) {
     vouchers,
     methods,
     sales,
+    rules,
   ] = await Promise.all([
     storeSettings(db),
     db.collection('products').get().then(rows),
@@ -221,8 +258,15 @@ export async function publicMenu(db: Firestore, outlet: Row) {
     db.collection('vouchers').get().then(rows),
     methodsFor(db, outlet),
     bestSellers(db, outlet.id),
+    priceRules(db),
   ]);
-  const menu = outletMenu(products, settings, outlet).map(
+  const now = new Date();
+  const menu = timedMenu(
+    outletMenu(products, settings, outlet),
+    rules,
+    outlet.id,
+    now,
+  ).map(
     (p) =>
       ({
         ...pick(p, PRODUCT),
@@ -251,6 +295,7 @@ export async function publicMenu(db: Firestore, outlet: Row) {
         Object.entries(store ?? {}).filter(([k]) => k.startsWith('receipt_')),
       ),
     },
+    price_changes_at: nextPriceChange(rules, outlet.id, now),
     products: menu,
     categories: categories
       .filter((c) => used.has(c.id))
