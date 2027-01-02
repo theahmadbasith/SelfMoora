@@ -107,7 +107,7 @@ export default function PromoCarousel({
                 className={cn(
                   'h-1.5 rounded-full transition-all',
                   index === active
-                    ? 'w-4 bg-blue-600'
+                    ? 'w-4 bg-primary'
                     : 'w-1.5 bg-slate-300 dark:bg-slate-700',
                 )}
               />

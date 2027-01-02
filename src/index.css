@@ -39,6 +39,10 @@
     --ring: 221 83% 53%;
 
     --radius: 0.75rem;
+
+    /* Dihitung ulang dari tema toko oleh src/lib/theme.ts. */
+    --brand-from: 220 68% 42%;
+    --brand-to: 220 68% 24%;
   }
 
   .dark {
@@ -104,6 +108,20 @@
   }
 }
 
+@layer components {
+  /* Permukaan berwarna tema, tulisannya selalu putih. */
+  .brand-surface {
+    color: #fff;
+    background:
+      radial-gradient(
+        90% 140% at 100% 0%,
+        rgb(255 255 255 / 0.16),
+        transparent 58%
+      ),
+      linear-gradient(135deg, hsl(var(--brand-from)), hsl(var(--brand-to)));
+  }
+}
+
 @layer utilities {
   .scrollbar-hide {
     -ms-overflow-style: none;
@@ -166,20 +184,18 @@ html[data-theme='neobrutalism'].dark .customer-theme {
 }
 html[data-theme='neobrutalism']
   .customer-theme
-  :is(.bg-white, .bg-blue-600, .bg-primary)[class*='rounded-']:not(
+  :is(.bg-white, .bg-primary)[class*='rounded-']:not(
     [class*='rounded-full']
   ):not([class*='rounded-t-']):not([class*='rounded-b-']) {
   border: 2px solid var(--nb) !important;
   border-radius: 10px !important;
   box-shadow: 4px 4px 0 var(--nb) !important;
 }
-html[data-theme='neobrutalism']
-  .customer-theme
-  button:is(.bg-blue-600, .bg-primary):active {
+html[data-theme='neobrutalism'] .customer-theme button:is(.bg-primary):active {
   transform: translate(3px, 3px);
   box-shadow: 1px 1px 0 var(--nb) !important;
 }
-html[data-theme='neobrutalism'] .customer-theme :is(.bg-gradient-to-br) {
+html[data-theme='neobrutalism'] .customer-theme .brand-surface {
   background-image: none !important;
   background-color: hsl(var(--primary)) !important;
   border-bottom: 3px solid var(--nb);
@@ -194,7 +210,7 @@ html[data-theme='glashmorphism'] .customer-theme {
     ),
     radial-gradient(
       60vw 60vw at 100% 80%,
-      rgb(99 102 241 / 0.25),
+      hsl(var(--primary) / 0.16),
       transparent 70%
     ) !important;
   background-attachment: fixed !important;
@@ -225,18 +241,18 @@ html[data-theme='glashmorphism'].dark #root .bg-white[class*='rounded-'] {
 
 html[data-theme='claymorphism']
   .customer-theme
-  :is(.bg-white, .bg-blue-600, .bg-primary)[class*='rounded-']:not(
-    [class*='rounded-t-']
-  ):not([class*='rounded-b-']) {
+  :is(.bg-white, .bg-primary)[class*='rounded-']:not([class*='rounded-t-']):not(
+    [class*='rounded-b-']
+  ) {
   border-color: transparent !important;
   box-shadow:
-    0 10px 22px rgb(30 64 175 / 0.14),
+    0 10px 22px hsl(var(--primary) / 0.14),
     inset 0 -5px 10px rgb(15 23 42 / 0.07),
     inset 0 5px 10px rgb(255 255 255 / 0.75) !important;
 }
 html[data-theme='claymorphism']
   .customer-theme
-  :is(.bg-blue-600, .bg-primary)[class*='rounded-'] {
+  :is(.bg-primary)[class*='rounded-'] {
   box-shadow:
     0 8px 18px hsl(var(--primary) / 0.35),
     inset 0 -5px 9px rgb(0 0 0 / 0.16),

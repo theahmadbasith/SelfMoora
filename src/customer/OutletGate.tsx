@@ -12,7 +12,7 @@ export default function OutletGate() {
     return (
       <div className="min-h-[100dvh] bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
         <RefreshCw
-          className="w-7 h-7 animate-spin text-blue-600"
+          className="w-7 h-7 animate-spin text-primary"
           aria-label="Memuat menu"
         />
       </div>
@@ -35,9 +35,9 @@ export default function OutletGate() {
                 <button
                   key={o.id}
                   onClick={() => chooseOutlet(o.id)}
-                  className="w-full flex items-center gap-4 text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 active:scale-[0.99] transition-all"
+                  className="w-full flex items-center gap-4 text-left p-4 rounded-2xl border border-slate-200 dark:border-slate-700 hover:border-primary active:scale-[0.99] transition-all"
                 >
-                  <span className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <span className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
                     <Store size={20} />
                   </span>
                   <span className="min-w-0">
@@ -73,7 +73,7 @@ export default function OutletGate() {
               </button>
               <button
                 onClick={() => void loadMenu()}
-                className="flex-1 h-12 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold"
+                className="flex-1 h-12 rounded-2xl bg-primary hover:bg-primary/90 text-white text-sm font-bold"
               >
                 Coba lagi
               </button>

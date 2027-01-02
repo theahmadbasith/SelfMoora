@@ -16,6 +16,7 @@ import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { startSync, useStore } from '@/data/store';
 import OutletGate from './OutletGate';
 import { FORMAT_IDR, base64Decode, generateTableId } from '@/lib/utils';
+import { setThemeHue } from '@/lib/theme';
 import { DINE_IN, TAKEAWAY, isQueue } from '../../shared/place';
 import { reorder, reorderText } from '../../shared/reorder';
 
@@ -321,6 +322,9 @@ export default function CustomerApp() {
     document.documentElement.dataset.theme =
       storeSettings?.selfOrderTheme || 'standar';
   }, [storeSettings?.selfOrderTheme]);
+  useEffect(() => {
+    if (storeSettings) setThemeHue(storeSettings.themeColor);
+  }, [storeSettings?.themeColor]);
 
   // ==========================================
   // Custom Navigation & History Management

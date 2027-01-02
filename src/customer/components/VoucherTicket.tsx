@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
 import { readableOn } from '@/domain/color';
 import type { Voucher } from '@/hooks/db-hooks';
+import { primaryHex } from '@/domain/theme';
+import { currentHue } from '@/lib/theme';
 import { cldUrl } from '@/lib/cld';
 import { terms, worth } from '../../../shared/voucher-text';
 
-const COLOR = '#0b6fd8';
+/** Warna bawaan versi lama. Voucher dengan warna ini mengikuti tema toko, sama seperti di Moora POS. */
+const OLD_DEFAULT = '#0b6fd8';
 const solid = (color?: string | null): string =>
-  /^#[0-9a-f]{6}$/i.test(color ?? '') ? color! : COLOR;
+  /^#[0-9a-f]{6}$/i.test(color ?? '') && color!.toLowerCase() !== OLD_DEFAULT
+    ? color!
+    : primaryHex(currentHue());
 
 interface Props {
   voucher: Voucher;

@@ -30,14 +30,11 @@ export default function PlacePicker({
             className={cn(
               'flex min-h-14 items-center gap-3 rounded-2xl border px-4 py-2.5 text-left text-sm font-semibold text-slate-700 dark:text-slate-200',
               value === o
-                ? 'border-blue-600 bg-blue-50 ring-1 ring-blue-600 dark:bg-blue-500/15'
+                ? 'border-primary bg-primary/10 ring-1 ring-primary '
                 : 'border-slate-200 dark:border-slate-700',
             )}
           >
-            <Icon
-              size={20}
-              className="shrink-0 text-blue-600 dark:text-blue-400"
-            />
+            <Icon size={20} className="shrink-0 text-primary" />
             <span>
               {label}
               {area && (

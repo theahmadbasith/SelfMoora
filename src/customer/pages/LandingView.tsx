@@ -93,7 +93,7 @@ export default function LandingView({
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 pb-32 font-sans dark:bg-slate-950">
-      <header className="rounded-b-[2rem] bg-gradient-to-br from-blue-600 to-indigo-700 text-white">
+      <header className="rounded-b-[2rem] brand-surface">
         <div className="mx-auto flex max-w-6xl items-start gap-4 p-6 pb-14">
           {settings?.logo && (
             <img
@@ -103,14 +103,14 @@ export default function LandingView({
             />
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-sm text-blue-100">
+            <p className="text-sm text-white/80">
               Halo, {customerName || 'Tamu'}
             </p>
             <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">
               {settings?.storeName || settings?.outletName}
             </h1>
             {settings?.address && (
-              <p className="mt-1 text-sm text-blue-100">{settings.address}</p>
+              <p className="mt-1 text-sm text-white/80">{settings.address}</p>
             )}
             {map && (
               <a
@@ -141,7 +141,7 @@ export default function LandingView({
           onClick={() => setView('menu')}
           className="flex w-full items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-left shadow-lg dark:border-slate-800 dark:bg-slate-900 md:max-w-md"
         >
-          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400">
+          <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary ">
             <MapPin size={22} />
           </span>
           <span className="flex-1">

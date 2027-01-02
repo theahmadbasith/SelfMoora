@@ -92,7 +92,7 @@ export default function OthersView({
 
   return (
     <div className="flex-1 space-y-5 bg-slate-50 p-4 pb-36 pt-[calc(1.25rem+env(safe-area-inset-top))] dark:bg-slate-950">
-      <section className="flex items-center gap-4 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white">
+      <section className="flex items-center gap-4 rounded-3xl brand-surface p-5">
         <span
           aria-hidden="true"
           className="grid size-14 shrink-0 place-items-center rounded-2xl bg-white/15 text-2xl font-extrabold"
@@ -103,7 +103,7 @@ export default function OthersView({
           <h1 className="truncate text-xl font-bold">
             {customerName || 'Tamu'}
           </h1>
-          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-blue-100">
+          <p className="mt-0.5 flex items-center gap-1.5 text-sm text-white/80">
             <MapPin size={15} className="shrink-0" />
             <span className="truncate">{placeText(tableNumber)}</span>
           </p>

@@ -30,7 +30,7 @@ export default function MenuRow({
           <button
             type="button"
             onClick={onMore}
-            className="mb-3 min-h-11 text-sm font-bold text-blue-600 dark:text-blue-400"
+            className="mb-3 min-h-11 text-sm font-bold text-primary"
           >
             Lihat semua
           </button>
@@ -63,7 +63,7 @@ export default function MenuRow({
                 <span className="mt-2.5 block truncate px-0.5 text-sm font-bold text-slate-900 dark:text-white">
                   {item.name}
                 </span>
-                <span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-blue-600 dark:text-blue-400">
+                <span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-primary">
                   {empty ? 'Habis' : FORMAT_IDR(item.price)}
                 </span>
               </button>
@@ -74,7 +74,7 @@ export default function MenuRow({
                   onClick={() => onAdd(item)}
                   className="absolute bottom-1.5 right-1.5 grid size-11 place-items-center"
                 >
-                  <span className="grid size-9 place-items-center rounded-full bg-blue-600 text-white">
+                  <span className="grid size-9 place-items-center rounded-full bg-primary text-white">
                     <Plus size={18} />
                   </span>
                 </button>

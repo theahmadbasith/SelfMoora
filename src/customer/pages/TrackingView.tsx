@@ -154,14 +154,14 @@ export default function TrackingView({
         </div>
       )}
 
-      <section className="flex items-end justify-between gap-4 rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-5 text-white">
-        <p className="text-sm text-blue-100">
+      <section className="flex items-end justify-between gap-4 rounded-3xl brand-surface p-5">
+        <p className="text-sm text-white/80">
           Nomor antrian
           <b className="mt-1 block text-5xl font-extrabold leading-none tabular-nums text-white">
             {order.queueNumber ?? '-'}
           </b>
         </p>
-        <p className="min-w-0 text-right text-sm text-blue-100">
+        <p className="min-w-0 text-right text-sm text-white/80">
           <b className="block text-base text-white">
             {placeText(order.tableNumber)}
           </b>

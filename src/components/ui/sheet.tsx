@@ -1,7 +1,14 @@
-import type { ReactNode } from 'react';
+import {
+  forwardRef,
+  useImperativeHandle,
+  useRef,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { SheetHandle, useGhostExit, useSheetDrag } from './modal-motion';
 
 interface Props {
   open: boolean;
@@ -15,6 +22,51 @@ interface Props {
   locked?: boolean;
   className?: string;
 }
+
+const Veil = forwardRef<HTMLDivElement>((props, ref) => {
+  const node = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => node.current!);
+  useGhostExit(node, 'overlay');
+  return (
+    <DialogPrimitive.Overlay
+      ref={node}
+      className="fixed inset-0 z-[100] bg-slate-950/55 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+      {...props}
+    />
+  );
+});
+Veil.displayName = 'Veil';
+
+/** Di layar lebar jendela ditengahkan dengan margin, karena animasi masuk menulis ulang transform. */
+const Frame = forwardRef<
+  HTMLDivElement,
+  ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    locked?: boolean;
+  }
+>(({ locked, className, ...props }, ref) => {
+  const node = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => node.current!);
+  useSheetDrag(node, !locked);
+  useGhostExit(node);
+  return (
+    <DialogPrimitive.Content
+      ref={node}
+      tabIndex={-1}
+      onOpenAutoFocus={(event) => {
+        event.preventDefault();
+        node.current?.focus({ preventScroll: true });
+      }}
+      className={cn(
+        'fixed inset-x-0 bottom-0 z-[101] mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top)-1.5rem)] w-full max-w-lg flex-col overflow-hidden rounded-t-[1.75rem] bg-white text-slate-900 shadow-2xl outline-none duration-300 dark:bg-slate-900 dark:text-white',
+        'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+        'sm:inset-y-0 sm:my-auto sm:h-fit sm:max-h-[86dvh] sm:rounded-[1.75rem] sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:slide-out-to-bottom-4 sm:data-[state=open]:slide-in-from-bottom-4',
+        className,
+      )}
+      {...props}
+    />
+  );
+});
+Frame.displayName = 'Frame';
 
 /**
  * Lembar dari bawah di ponsel, jendela di tengah pada layar lebar.
@@ -38,26 +90,14 @@ export function Sheet({
       }}
     >
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-[100] bg-slate-950/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <DialogPrimitive.Content
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            (event.currentTarget as HTMLElement | null)?.focus();
-          }}
-          tabIndex={-1}
+        <Veil />
+        <Frame
+          locked={locked}
           {...(note ? {} : { 'aria-describedby': undefined })}
-          className={cn(
-            'fixed inset-x-0 bottom-0 z-[101] mx-auto flex max-h-[calc(100dvh-env(safe-area-inset-top)-1.5rem)] w-full max-w-lg flex-col rounded-t-[1.75rem] bg-white text-slate-900 shadow-2xl outline-none duration-300 dark:bg-slate-900 dark:text-white',
-            'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-            'sm:bottom-auto sm:top-1/2 sm:max-h-[86dvh] sm:-translate-y-1/2 sm:rounded-[1.75rem] sm:data-[state=closed]:fade-out-0 sm:data-[state=open]:fade-in-0 sm:data-[state=closed]:slide-out-to-bottom-4 sm:data-[state=open]:slide-in-from-bottom-4',
-            className,
-          )}
+          className={className}
         >
-          <span
-            aria-hidden="true"
-            className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-300 dark:bg-slate-700 sm:hidden"
-          />
-          <div className="flex shrink-0 items-start gap-3 px-5 pb-3 pt-3 sm:pt-5">
+          <SheetHandle />
+          <div className="flex shrink-0 items-start gap-3 px-5 pb-3 pt-1 sm:pt-5">
             <div className="min-w-0 flex-1">
               <DialogPrimitive.Title className="text-lg font-bold leading-snug">
                 {title}
@@ -79,7 +119,7 @@ export function Sheet({
           </div>
           <div
             className={cn(
-              'min-h-0 flex-1 overflow-y-auto overscroll-contain px-5',
+              'min-h-0 flex-auto overflow-y-auto overscroll-contain px-5',
               footer
                 ? 'pb-4'
                 : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
@@ -92,7 +132,7 @@ export function Sheet({
               {footer}
             </div>
           )}
-        </DialogPrimitive.Content>
+        </Frame>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   );
