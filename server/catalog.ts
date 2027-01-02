@@ -86,6 +86,7 @@ const SETTINGS = [
   'theme_color',
   'enable_tax',
   'tax_percentage',
+  'tax_name',
 ];
 const METHOD = [
   'id',

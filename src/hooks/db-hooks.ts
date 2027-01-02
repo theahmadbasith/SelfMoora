@@ -85,6 +85,7 @@ export interface StoreSettings {
   enableSplitBill?: boolean;
   enableKitchen?: boolean;
   enableTax?: boolean;
+  /** Nama pajak di struk. */ taxName?: string;
   taxPercentage?: number;
   enableAdminFee?: boolean;
   adminFeeValue?: number;

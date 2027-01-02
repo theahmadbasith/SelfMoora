@@ -239,7 +239,7 @@ export const ReceiptPaper = forwardRef<HTMLDivElement, Props>(
           />
         )}
         {(order.taxAmount ?? 0) > 0 && (
-          <Row label="PPN" value={rp(order.taxAmount)} />
+          <Row label={store?.taxName || 'PPN'} value={rp(order.taxAmount)} />
         )}
         {fee > 0 && <Row label="Biaya pembayaran" value={rp(fee)} />}
         <Row label="Total" value={rp(order.total)} bold />
