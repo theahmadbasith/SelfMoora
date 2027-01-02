@@ -65,7 +65,7 @@ export default function MenuRow({
                   {item.name}
                 </span>
                 <span className="block px-0.5 pb-2 pt-1.5 text-sm font-bold text-primary">
-                  {empty ? 'Habis' : <Price item={item} />}
+                  {empty ? 'Habis' : <Price item={item} stacked />}
                 </span>
               </button>
               {!empty && (

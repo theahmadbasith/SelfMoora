@@ -242,6 +242,21 @@ try {
   await page.getByRole('button', { name: '+ Keranjang' }).click();
   await page.waitForTimeout(600);
   await shot('4-menu');
+  // Tombol tambah harus utuh di dalam kartunya, juga di ponsel kecil dan saat ada harga coret.
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const cut = await page.evaluate(() =>
+      [...document.querySelectorAll('li button[aria-label^="Tambah "]')]
+        .filter((button) => {
+          const inner = button.getBoundingClientRect();
+          const card = button.closest('li').getBoundingClientRect();
+          return inner.right > card.right + 1 || inner.left < card.left;
+        })
+        .map((button) => button.getAttribute('aria-label')),
+    );
+    assert.deepEqual(cut, [], `tombol terpotong di layar ${width}`);
+    await shot(`4-menu-${width}`);
+  }
   const mie = page.getByRole('listitem').filter({ hasText: 'Mie Godog' });
   await mie
     .locator('s')

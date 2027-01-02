@@ -87,7 +87,7 @@ function MenuCard({ item, quantity, onOpen, onAdd, onRemove }: Props) {
             plain && quantity > 0 && 'max-sm:hidden',
           )}
         >
-          <Price item={item} />
+          <Price item={item} stacked />
         </span>
         {!empty && (
           <span className="pointer-events-auto ml-auto">
