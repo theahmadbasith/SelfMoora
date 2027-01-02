@@ -73,6 +73,16 @@ describe('harga pesanan', () => {
       30_000,
     );
   });
+  it('biaya layanan dihitung dari tagihan termasuk pajak, sama seperti kasir', () => {
+    expect(
+      orderTotals(
+        lines,
+        null,
+        { enableTax: true, taxPercentage: 10 },
+        { provider: 'midtrans', category: 'qris' },
+      ),
+    ).toMatchObject({ tax: 3_000, adminFee: 231, total: 33_231 });
+  });
   it('biaya layanan hanya untuk metode online', () => {
     expect(
       orderTotals(lines, null, null, { provider: 'midtrans', category: 'qris' })

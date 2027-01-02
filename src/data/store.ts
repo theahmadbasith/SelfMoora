@@ -9,6 +9,7 @@ import {
   type NewOrder,
 } from './api';
 import { currentOutlet } from './outlet';
+import { attemptKey } from '../../shared/attempt';
 
 /** Satu-satunya tempat data dari server disimpan di layar. */
 export interface State {
@@ -248,17 +249,49 @@ export function startSync() {
   });
 }
 
-export async function placeOrder(order: NewOrder) {
+const ATTEMPT_KEY = 'moora_percobaan';
+/** Lebih lama dari ini, pesanan dengan isi yang sama dianggap memang pesanan baru. */
+const ATTEMPT_MS = 15 * 60_000;
+/**
+ * Nomor pesanan tetap sama selama isinya sama, walau halaman dimuat ulang atau stoknya berubah. Jadi mencoba
+ * lagi setelah sinyal putus mengembalikan pesanan yang sudah tercatat, bukan membuat yang kedua.
+ */
+function attemptFor(order: Omit<NewOrder, 'id'>): string {
+  const content = attemptKey(currentOutlet(), order);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) ?? 'null');
+    if (saved?.content === content && Date.now() - saved.at < ATTEMPT_MS)
+      return saved.id;
+  } catch {
+    // Catatan rusak dianggap belum ada.
+  }
+  const id = crypto.randomUUID();
+  sessionStorage.setItem(
+    ATTEMPT_KEY,
+    JSON.stringify({ id, content, at: Date.now() }),
+  );
+  return id;
+}
+
+export async function placeOrder(
+  order: Omit<NewOrder, 'id'>,
+): Promise<ReturnType<typeof asOrder>> {
+  const id = attemptFor(order);
   // Dicatat sebelum dikirim, supaya pesanan tetap muncul di Riwayat walau jawabannya hilang di jalan.
-  saveLocalTransactionId(order.id);
-  const { order: saved } = await sendOrder(order).catch((e: RequestError) => {
-    // Harga atau stok berubah saat pelanggan mengisi pesanan, jadi keranjangnya langsung diperbarui.
-    if (e.status === 409) {
-      priceStamp = Date.now();
-      void loadMenu();
-    }
-    throw e;
-  });
+  saveLocalTransactionId(id);
+  const { order: saved } = await sendOrder({ ...order, id }).catch(
+    (e: RequestError) => {
+      // Harga atau stok berubah saat pelanggan mengisi pesanan, jadi keranjangnya langsung diperbarui.
+      if (e.status === 409) {
+        priceStamp = Date.now();
+        void loadMenu();
+      }
+      throw e;
+    },
+  );
+  sessionStorage.removeItem(ATTEMPT_KEY);
+  // Percobaan lama yang sudah dibatalkan tidak boleh dianggap pesanan baru.
+  if (saved.status === 'batal') return placeOrder(order);
   putOrders([saved]);
   void loadMenu();
   return asOrder(saved);

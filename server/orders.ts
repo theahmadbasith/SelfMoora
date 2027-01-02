@@ -302,7 +302,7 @@ export async function createOrder(
     );
     if (
       Number.isFinite(Number(body.expectedTotal)) &&
-      Math.abs(Number(body.expectedTotal) - sum.total) > 1
+      Number(body.expectedTotal) !== sum.total
     )
       throw new ApiError(
         409,

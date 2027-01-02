@@ -85,9 +85,10 @@ export function orderTotals(
   const tax = store?.enableTax
     ? Math.round((base * (Number(store.taxPercentage) || 0)) / 100)
     : 0;
+  // Midtrans memotong dari seluruh tagihan termasuk pajak, sama dengan hitungan di kasir.
   const adminFee =
     base > 0 && isOnline(method)
-      ? (FEES[method!.category ?? '']?.(base) ?? 0)
+      ? (FEES[method!.category ?? '']?.(base + tax) ?? 0)
       : 0;
   return { subtotal, discount, tax, adminFee, total: base + tax + adminFee };
 }

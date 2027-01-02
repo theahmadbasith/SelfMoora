@@ -103,7 +103,6 @@ export default function SplitView({
     started.current = true;
     setBusy(true);
     placeOrder({
-      id: crypto.randomUUID(),
       customerName,
       whatsapp: customerPhone,
       table: tableNumber,

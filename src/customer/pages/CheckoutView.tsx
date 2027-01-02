@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   ChevronRight,
@@ -11,7 +11,8 @@ import {
 import { toast } from 'sonner';
 import { MidtransPaymentModal } from '@/components/MidtransPaymentModal';
 import { BUTTON, ConfirmSheet } from '@/components/ui/sheet';
-import { placeOrder } from '@/data/store';
+import { findVoucher, type RequestError } from '@/data/api';
+import { camel, placeOrder } from '@/data/store';
 import { useDbQuery, type StoreSettings, type Voucher } from '@/hooks/db-hooks';
 import { FORMAT_IDR } from '@/lib/utils';
 import { isOnline, orderTotals, type PriceLine } from '../../../shared/pricing';
@@ -77,7 +78,6 @@ export default function CheckoutView({
   const [methodId, setMethodId] = useState('');
   const [processing, setProcessing] = useState(false);
   const [paying, setPaying] = useState<any>(null);
-  const attemptId = useRef<string | null>(null);
 
   const saved = useDbQuery<PaymentMethod>('paymentMethods');
   const vouchers = useDbQuery<Voucher>('vouchers');
@@ -118,10 +118,19 @@ export default function CheckoutView({
   useEffect(() => {
     if (!cart.length && !processing && !paying) setView('menu');
   }, [cart.length, processing, paying, setView]);
-  // Isi pesanan berubah berarti pesanan baru. Selama sama, kirim ulang tidak membuat pesanan ganda.
-  useEffect(() => {
-    attemptId.current = null;
-  }, [cart, methodId, appliedVoucher, tableNumber]);
+  /** Voucher bisa diubah atau dihentikan admin setelah dipasang, jadi aturannya diambil lagi. */
+  const checkVoucher = async () => {
+    const code = appliedVoucher?.code;
+    if (!code) return;
+    try {
+      setAppliedVoucher(camel((await findVoucher(code)).voucher));
+    } catch (error) {
+      if (!(error as RequestError).status) return;
+      setAppliedVoucher(null);
+      toast.info(`Voucher ${code} dilepas. ${(error as Error).message}`);
+    }
+  };
+  useEffect(() => void checkVoucher(), []);
   // Pembagian lama tidak berlaku bila total tagihannya berubah.
   useEffect(() => {
     if (
@@ -133,10 +142,8 @@ export default function CheckoutView({
     toast.info('Total tagihan berubah. Atur ulang patungannya.');
   }, [split, total, setSplitConfig]);
 
-  const submit = () => {
-    attemptId.current ??= crypto.randomUUID();
-    return placeOrder({
-      id: attemptId.current,
+  const submit = () =>
+    placeOrder({
       customerName,
       whatsapp: customerPhone,
       table: tableNumber,
@@ -144,8 +151,10 @@ export default function CheckoutView({
       voucherCode: appliedVoucher?.code,
       expectedTotal: total,
       cart: cart as any,
+    }).catch((error: RequestError) => {
+      if (error.status === 409) void checkVoucher();
+      throw error;
     });
-  };
   const finish = (order: any, view: string) => {
     setFinalOrderData({
       transaction: order,
