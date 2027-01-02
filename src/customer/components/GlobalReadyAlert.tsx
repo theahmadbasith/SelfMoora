@@ -3,6 +3,7 @@ import { BellRing } from 'lucide-react';
 import { BUTTON, Sheet } from '@/components/ui/sheet';
 import { askReadyNotice } from '@/data/api';
 import { useStore } from '@/data/store';
+import { playReadySound, stopReadySound } from '@/lib/ready-sound';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
 import { placeText } from '../../../shared/place';
 import { stepsOf } from '../order-status';
@@ -33,7 +34,6 @@ export default function GlobalReadyAlert() {
         order.status === 'batal' ? 'batal' : (order.kitchenStatus ?? '');
       before.current.set(order.id, now);
       if (old === undefined || old === now || now !== 'siap') continue;
-      (window as any).playReadyNotificationSound?.();
       // Server mengirim notifikasi sekali saja, walau POS juga memintanya.
       askReadyNotice(order.id).catch((error) =>
         console.warn('[siap]', error.message),
@@ -49,11 +49,21 @@ export default function GlobalReadyAlert() {
   const ringing = !!ready;
   useEffect(() => {
     if (!ringing) return;
-    buzz(BUZZ);
-    const timer = setInterval(() => buzz(BUZZ), 4000);
+    const ring = () => {
+      buzz(BUZZ);
+      void playReadySound();
+    };
+    ring();
+    let count = 0;
+    // Berhenti sendiri setelah semenit supaya ponsel yang ditinggal di meja tidak berbunyi terus.
+    const timer = setInterval(() => {
+      if (++count > 10) return clearInterval(timer);
+      ring();
+    }, 6000);
     return () => {
       clearInterval(timer);
       buzz(0);
+      stopReadySound();
     };
   }, [ringing]);
 

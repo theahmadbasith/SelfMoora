@@ -42,6 +42,7 @@ const MenuDetailSheet = lazy(() => import('./components/MenuDetailSheet'));
 const CustomerInfoModal = lazy(() => import('./components/CustomerInfoModal'));
 
 // Notifikasi "order siap" berjalan terus lintas halaman, jadi tetap eager.
+import { startReadySound } from '@/lib/ready-sound';
 import GlobalReadyAlert from './components/GlobalReadyAlert';
 
 /** Kerangka halaman selama berkasnya diunduh. */
@@ -129,98 +130,7 @@ export default function CustomerApp() {
 
   useEffect(startSync, []);
 
-  // Global audio instances for notification sounds & context unlocker (Chrome / Android Autoplay bypass)
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-
-    const notifAudio = new Audio('/notif.mp3');
-    const siapAudio = new Audio('/siap.mp3');
-
-    notifAudio.preload = 'auto';
-    siapAudio.preload = 'auto';
-
-    let unlocked = false;
-    let lastPlayedTime = 0;
-    // Grace period 4 seconds setelah mount agar suara tidak dimainkan
-    // akibat FCM foreground listener atau data Firestore yang dimuat awal.
-    const audioMountTime = Date.now();
-
-    const unlock = () => {
-      if (unlocked) return;
-
-      // Play a short silent/paused cycle to unlock the browser AudioContext
-      notifAudio
-        .play()
-        .then(() => {
-          notifAudio.pause();
-          notifAudio.currentTime = 0;
-        })
-        .catch((err) => console.debug('[Audio] Unlock notifAudio failed', err));
-
-      siapAudio
-        .play()
-        .then(() => {
-          siapAudio.pause();
-          siapAudio.currentTime = 0;
-          unlocked = true;
-          cleanup();
-          console.info('[Audio] Browser AudioContext unlocked successfully');
-        })
-        .catch((err) => console.debug('[Audio] Unlock siapAudio failed', err));
-    };
-
-    const cleanup = () => {
-      document.removeEventListener('click', unlock);
-      document.removeEventListener('touchstart', unlock);
-      document.removeEventListener('keydown', unlock);
-    };
-
-    document.addEventListener('click', unlock);
-    document.addEventListener('touchstart', unlock);
-    document.addEventListener('keydown', unlock);
-
-    // Expose global play function with built-in 5s throttle to prevent overlapping double-plays
-    (window as any).playReadyNotificationSound = () => {
-      const now = Date.now();
-      // Cegah suara diputar dalam 4 seconds pertama setelah mount (startup grace period)
-      if (now - audioMountTime < 4000) {
-        return;
-      }
-      if (now - lastPlayedTime < 5000) {
-        return;
-      }
-      lastPlayedTime = now;
-
-      notifAudio.currentTime = 0;
-      siapAudio.currentTime = 0;
-
-      notifAudio
-        .play()
-        .then(() => {
-          setTimeout(() => {
-            siapAudio
-              .play()
-              .catch((e) => console.warn('[Audio] siapAudio.play blocked:', e));
-          }, 500);
-        })
-        .catch((e) => {
-          console.warn(
-            '[Audio] notifAudio.play blocked, trying fallback...',
-            e,
-          );
-          siapAudio
-            .play()
-            .catch((err) =>
-              console.warn('[Audio] siapAudio fallback blocked:', err),
-            );
-        });
-    };
-
-    return () => {
-      cleanup();
-      delete (window as any).playReadyNotificationSound;
-    };
-  }, []);
+  useEffect(startReadySound, []);
 
   // Modals
   const [showCustomerModal, setShowCustomerModal] = useState<boolean>(false);

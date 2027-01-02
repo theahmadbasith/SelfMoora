@@ -1,3 +1,4 @@
+import { followOrder } from '../server/customer-notice.js';
 import { database } from '../server/firebase.js';
 import { api, ApiError, orderId } from '../server/http.js';
 import { syncPayments } from '../server/midtrans.js';
@@ -58,12 +59,7 @@ export default api({
       const token = String(req.body.token ?? '');
       if (!/^[\w:-]{20,400}$/.test(token))
         throw new ApiError(400, 'Token tidak valid.');
-      if (
-        (await db.doc(`transactions/${id}`).get()).get('source') !==
-        'self_order'
-      )
-        throw new ApiError(404, 'Pesanan tidak ditemukan.');
-      await db.doc(`self_order_private/${id}`).set({ token }, { merge: true });
+      await followOrder(db, id, token);
       return { ok: true };
     }
     throw new ApiError(400, 'Permintaan tidak dikenal.');

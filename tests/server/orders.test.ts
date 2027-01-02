@@ -13,10 +13,24 @@ import {
   publicOrder,
   recordPayment,
 } from '../../server/orders';
-import { tellReady } from '../../server/ready';
+import { followOrder, tellCustomer } from '../../server/customer-notice';
 
-const send = vi.hoisted(() => vi.fn(async (_message: any) => 'terkirim'));
-vi.mock('firebase-admin/messaging', () => ({ getMessaging: () => ({ send }) }));
+type Answer = { success: boolean; error?: { code: string } };
+const answer = vi.hoisted(() =>
+  vi.fn((_token: string): any => ({ success: true })),
+);
+const send = vi.hoisted(() =>
+  vi.fn(async ({ tokens }: any) => {
+    const responses: Answer[] = tokens.map((token: string) => answer(token));
+    return {
+      responses,
+      successCount: responses.filter((r) => r.success).length,
+    };
+  }),
+);
+vi.mock('firebase-admin/messaging', () => ({
+  getMessaging: () => ({ sendEachForMulticast: send }),
+}));
 
 const db = database();
 const wipe = () =>
@@ -45,6 +59,7 @@ const stock = async () =>
 const read = async (path: string) => (await db.doc(path).get()).data();
 
 beforeEach(async () => {
+  answer.mockReset().mockReturnValue({ success: true });
   await wipe();
   const batch = db.batch();
   batch.set(db.doc('store_settings/s'), {
@@ -484,21 +499,89 @@ describe('pembayaran online', () => {
   });
 });
 
-describe('kabar siap', () => {
-  it('notifikasi terkirim satu kali, dan hanya bila pesanannya memang siap', async () => {
+describe('kabar untuk pelanggan', () => {
+  const ordered = async (...tokens: string[]) => {
     const b = body();
     await createOrder(db, b);
-    await db
-      .doc(`self_order_private/${b.id}`)
-      .set({ token: 'perangkat-pelanggan' }, { merge: true });
-    expect(await tellReady(db, b.id)).toBe(false);
-    await db.doc(`transactions/${b.id}`).update({ kitchen_status: 'siap' });
-    expect(await tellReady(db, b.id)).toBe(true);
-    expect(await tellReady(db, b.id)).toBe(false);
-    expect(send).toHaveBeenCalledTimes(1);
-    expect(send.mock.calls[0][0]).toMatchObject({
-      token: 'perangkat-pelanggan',
-      data: { title: 'Pesanan Anda siap' },
+    for (const token of tokens) await followOrder(db, b.id, token);
+    send.mockClear();
+    return b.id;
+  };
+  const stage = (id: string, kitchen_status: string) =>
+    db.doc(`transactions/${id}`).update({ kitchen_status });
+
+  it('terkirim sekali untuk tiap tahap', async () => {
+    const id = await ordered('ponsel');
+    expect((await tellCustomer(db, id)).stage).toBeNull();
+    await stage(id, 'dimasak');
+    expect(await tellCustomer(db, id)).toMatchObject({ sent: true });
+    expect(await tellCustomer(db, id)).toMatchObject({ sent: false });
+    await stage(id, 'siap');
+    expect(await tellCustomer(db, id)).toMatchObject({
+      sent: true,
+      stage: 'siap',
     });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(send.mock.calls[1][0]).toMatchObject({
+      tokens: ['ponsel'],
+      data: { title: 'Pesanan Anda siap', stage: 'siap', tag: id },
+    });
+  });
+
+  it('tidak dobel walau kasir, dapur, dan pelanggan memintanya bersamaan', async () => {
+    const id = await ordered('ponsel');
+    await stage(id, 'siap');
+    const results = await Promise.all(
+      Array.from({ length: 6 }, () => tellCustomer(db, id)),
+    );
+    expect(results.filter((r) => r.sent)).toHaveLength(1);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it('sampai ke semua perangkat dan membuang yang sudah tidak ada', async () => {
+    const id = await ordered('ponsel', 'mati', 'ponsel');
+    answer.mockImplementation((token) =>
+      token === 'mati'
+        ? {
+            success: false,
+            error: { code: 'messaging/registration-token-not-registered' },
+          }
+        : { success: true },
+    );
+    await stage(id, 'siap');
+    expect((await tellCustomer(db, id)).sent).toBe(true);
+    expect(send.mock.calls[0][0].tokens).toEqual(['ponsel', 'mati']);
+    expect((await read(`self_order_private/${id}`))?.tokens).toEqual([
+      'ponsel',
+    ]);
+  });
+
+  it('boleh dicoba lagi setelah gangguan sementara', async () => {
+    const id = await ordered('ponsel');
+    await stage(id, 'siap');
+    answer.mockReturnValueOnce({
+      success: false,
+      error: { code: 'messaging/internal-error' },
+    });
+    expect(await tellCustomer(db, id)).toMatchObject({
+      sent: false,
+      retry: true,
+    });
+    expect(await tellCustomer(db, id)).toMatchObject({ sent: true });
+  });
+
+  it('tetap mengenali alamat dari versi lama', async () => {
+    const id = await ordered();
+    await db
+      .doc(`self_order_private/${id}`)
+      .set({ token: 'lama' }, { merge: true });
+    await stage(id, 'siap');
+    expect((await tellCustomer(db, id)).sent).toBe(true);
+  });
+
+  it('menolak pesanan yang bukan dari web', async () => {
+    await expect(tellCustomer(db, randomUUID())).rejects.toThrow(
+      'tidak ditemukan',
+    );
   });
 });

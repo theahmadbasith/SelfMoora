@@ -4,7 +4,12 @@ import { toast } from 'sonner';
 import { BUTTON } from '@/components/ui/sheet';
 import WhatsAppIcon from '@/components/ui/WhatsAppIcon';
 import { useDbQuery, type StoreSettings } from '@/hooks/db-hooks';
-import { followOrder, pushAllowed, pushAvailable } from '@/lib/fcm';
+import {
+  followOrder,
+  needsHomeScreen,
+  pushAllowed,
+  pushAvailable,
+} from '@/lib/fcm';
 import { cn, FORMAT_IDR, openWhatsApp } from '@/lib/utils';
 import ReceiptSheet from '@/receipt/ReceiptSheet';
 import { placeText } from '../../../shared/place';
@@ -112,8 +117,22 @@ export default function SuccessView({
             <ListRow
               icon={<BellRing />}
               title="Kabari saat siap"
-              note="Notifikasi di perangkat ini"
+              note="Bergetar dan berbunyi walau halaman ini ditutup"
               onClick={() => void follow(true)}
+            />
+          )}
+          {needsHomeScreen() && (
+            <ListRow
+              icon={<BellRing />}
+              title="Kabari saat siap di iPhone"
+              note="Perlu ditambahkan ke layar utama dulu"
+              onClick={() =>
+                toast.info('Cara menyalakan notifikasi di iPhone', {
+                  description:
+                    'Ketuk tombol Bagikan di Safari, pilih Tambah ke Layar Utama, lalu buka halaman ini dari ikonnya.',
+                  duration: 12_000,
+                })
+              }
             />
           )}
           <ListRow

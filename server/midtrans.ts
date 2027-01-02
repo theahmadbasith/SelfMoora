@@ -6,6 +6,7 @@ import {
 } from 'firebase-admin/firestore';
 import { ApiError } from './http.js';
 import { cancelOrder, recordPayment } from './orders.js';
+import { tellCustomer } from './customer-notice.js';
 import { tellNewOrder } from './push.js';
 
 const HOLD_MINUTES = 35;
@@ -208,7 +209,11 @@ export async function syncPayments(
       order.status === 'lunas' &&
       order.payment_channel === 'online'
     )
-      await tellNewOrder(db, { ...order, id });
+      // Halaman pelanggan sering sudah ditutup saat uang dari bank baru masuk.
+      await Promise.all([
+        tellNewOrder(db, { ...order, id }),
+        tellCustomer(db, id),
+      ]);
   }
   // Pesanan online yang ditinggal dilepas supaya stoknya bisa dijual lagi.
   const age = (Date.now() - Date.parse(order.date)) / 60_000;

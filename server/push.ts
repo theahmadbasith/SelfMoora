@@ -12,7 +12,7 @@ export interface StaffNotice {
 }
 
 const CHUNK = 30;
-const GONE = new Set([
+export const GONE = new Set([
   'messaging/registration-token-not-registered',
   'messaging/invalid-registration-token',
   'messaging/invalid-argument',
