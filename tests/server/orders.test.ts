@@ -366,31 +366,42 @@ describe('nomor antrian dan tempat', () => {
     const second = await createOrder(db, body());
     expect([first.queue_number, second.queue_number]).toEqual(['W1', 'W2']);
   });
-  it('25 pelanggan memesan bersamaan: nomor tidak kembar dan stok tepat habis', async () => {
-    await db.doc('outlet_products/o1_kopi').update({ stock: 20 });
-    const results = await Promise.allSettled(
-      Array.from({ length: 25 }, () =>
-        createOrder(
-          db,
-          body({
-            items: [
-              {
-                productId: 'kopi',
-                quantity: 1,
-                variants: [{ groupName: 'Ukuran', optionName: 'Besar' }],
-              },
-            ],
-          }),
-        ),
-      ),
-    );
-    const saved = results.flatMap((r) =>
-      r.status === 'fulfilled' ? [r.value.queue_number] : [],
-    );
-    expect(saved).toHaveLength(20);
-    expect(new Set(saved).size).toBe(20);
-    expect(await stock()).toBe(0);
-  }, 60_000);
+  // Vercel bisa menjalankan beberapa server sekaligus, jadi perebutannya diuji lintas server juga.
+  it.for([1, 3])(
+    '25 pelanggan memesan bersamaan lewat %i server: nomor tidak kembar dan stok tepat habis',
+    { timeout: 60_000, repeats: 2 },
+    async (count) => {
+      const servers: (typeof createOrder)[] = [];
+      for (let i = 0; i < count; i++) {
+        vi.resetModules();
+        servers.push((await import('../../server/orders')).createOrder);
+      }
+      await db.doc('outlet_products/o1_kopi').update({ stock: 20 });
+      const order = () =>
+        body({
+          items: [
+            {
+              productId: 'kopi',
+              quantity: 1,
+              variants: [{ groupName: 'Ukuran', optionName: 'Besar' }],
+            },
+          ],
+        });
+      const results = await Promise.allSettled(
+        Array.from({ length: 25 }, (_, i) => servers[i % count](db, order())),
+      );
+      const saved = results.flatMap((r) =>
+        r.status === 'fulfilled' ? [r.value.queue_number] : [],
+      );
+      const refused = results.flatMap((r) =>
+        r.status === 'rejected' ? [String(r.reason.message)] : [],
+      );
+      expect(refused).toHaveLength(5);
+      for (const reason of refused) expect(reason).toContain('sudah habis');
+      expect(new Set(saved).size).toBe(20);
+      expect(await stock()).toBe(0);
+    },
+  );
   it('outlet antrian menerima makan di tempat tanpa meja, outlet bermeja tidak', async () => {
     await expect(
       createOrder(db, body({ table: 'Makan di Tempat' })),

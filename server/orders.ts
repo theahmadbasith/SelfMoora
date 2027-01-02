@@ -25,6 +25,7 @@ import {
   type Row,
 } from './catalog.js';
 import { ApiError, docId, orderId, text } from './http.js';
+import { inTurn } from './turn.js';
 
 const JAKARTA = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Jakarta',
@@ -198,215 +199,221 @@ export async function createOrder(
   );
 
   let created = false;
-  const saved = await db.runTransaction(async (tx): Promise<DocumentData> => {
-    const ref = db.doc(`transactions/${id}`);
-    const existing = await tx.get(ref);
-    // Pengiriman ulang karena sinyal putus mengembalikan pesanan yang sama.
-    created = !existing.exists;
-    if (existing.exists) return { ...existing.data()!, id };
-    const now = new Date();
-    const date = JAKARTA.format(now);
-    const counterRef = db.doc(`self_order_counters/${outlet.id}_${date}`);
-    const counter = await tx.get(counterRef);
-    const productDocs = await tx.getAll(
-      ...ids.map((p) => db.doc(`products/${p}`)),
-    );
-    const settingDocs = usesOutletStock
-      ? await tx.getAll(
-          ...ids.map((p) => db.doc(`outlet_products/${outlet.id}_${p}`)),
-        )
-      : [];
-    const products = productDocs
-      .filter((d) => d.exists)
-      .map((d) => ({ ...d.data(), id: d.id }) as Row);
-    const settings = settingDocs
-      .filter((d) => d.exists)
-      .map((d) => ({ ...d.data(), id: d.id }) as Row);
-    if (usesOutletStock && settings.length < ids.length)
-      throw new ApiError(
-        409,
-        'Ada menu yang sudah tidak dijual. Muat ulang menu.',
+  const saved = await inTurn(
+    db,
+    outlet.id,
+    async (tx): Promise<DocumentData> => {
+      const ref = db.doc(`transactions/${id}`);
+      const existing = await tx.get(ref);
+      // Pengiriman ulang karena sinyal putus mengembalikan pesanan yang sama.
+      created = !existing.exists;
+      if (existing.exists) return { ...existing.data()!, id };
+      const now = new Date();
+      const date = JAKARTA.format(now);
+      const counterRef = db.doc(`self_order_counters/${outlet.id}_${date}`);
+      const counter = await tx.get(counterRef);
+      const productDocs = await tx.getAll(
+        ...ids.map((p) => db.doc(`products/${p}`)),
       );
-    const menu = new Map(
-      timedMenu(
-        outletMenu(products, settings, outlet),
-        rules,
-        outlet.id,
-        now,
-      ).map((p) => [p.id, p]),
-    );
-
-    const need = new Map<string, number>();
-    const items = wanted.map((w) => {
-      const p = menu.get(w.productId);
-      if (!p)
+      const settingDocs = usesOutletStock
+        ? await tx.getAll(
+            ...ids.map((p) => db.doc(`outlet_products/${outlet.id}_${p}`)),
+          )
+        : [];
+      const products = productDocs
+        .filter((d) => d.exists)
+        .map((d) => ({ ...d.data(), id: d.id }) as Row);
+      const settings = settingDocs
+        .filter((d) => d.exists)
+        .map((d) => ({ ...d.data(), id: d.id }) as Row);
+      if (usesOutletStock && settings.length < ids.length)
         throw new ApiError(
           409,
           'Ada menu yang sudah tidak dijual. Muat ulang menu.',
         );
-      const variants = readVariants(p, w.variants);
-      const extra = variants.reduce((sum, v) => sum + v.price, 0);
-      if (p.track_stock !== false)
-        need.set(p.id, (need.get(p.id) ?? 0) + w.quantity);
-      const price = Number(p.price) || 0;
-      return {
-        product_id: p.id,
-        product_name: p.name,
-        quantity: w.quantity,
-        price,
-        hpp: Number(p.hpp) || 0,
-        subtotal: (price + extra) * w.quantity,
-        discount_type: null,
-        discount_value: 0,
-        discount_amount: 0,
-        selected_variants: variants,
-        notes: w.notes || null,
-        track_stock: p.track_stock !== false,
-      };
-    });
-    for (const [productId, quantity] of need) {
-      const p = menu.get(productId)!;
-      const left = Number(p.stock) || 0;
-      if (left < quantity)
+      const menu = new Map(
+        timedMenu(
+          outletMenu(products, settings, outlet),
+          rules,
+          outlet.id,
+          now,
+        ).map((p) => [p.id, p]),
+      );
+
+      const need = new Map<string, number>();
+      const items = wanted.map((w) => {
+        const p = menu.get(w.productId);
+        if (!p)
+          throw new ApiError(
+            409,
+            'Ada menu yang sudah tidak dijual. Muat ulang menu.',
+          );
+        const variants = readVariants(p, w.variants);
+        const extra = variants.reduce((sum, v) => sum + v.price, 0);
+        if (p.track_stock !== false)
+          need.set(p.id, (need.get(p.id) ?? 0) + w.quantity);
+        const price = Number(p.price) || 0;
+        return {
+          product_id: p.id,
+          product_name: p.name,
+          quantity: w.quantity,
+          price,
+          hpp: Number(p.hpp) || 0,
+          subtotal: (price + extra) * w.quantity,
+          discount_type: null,
+          discount_value: 0,
+          discount_amount: 0,
+          selected_variants: variants,
+          notes: w.notes || null,
+          track_stock: p.track_stock !== false,
+        };
+      });
+      for (const [productId, quantity] of need) {
+        const p = menu.get(productId)!;
+        const left = Number(p.stock) || 0;
+        if (left < quantity)
+          throw new ApiError(
+            409,
+            left > 0
+              ? `Stok ${p.name} tinggal ${left}.`
+              : `${p.name} sudah habis.`,
+          );
+      }
+
+      const lines: PriceLine[] = items.map((i) => ({
+        productId: i.product_id,
+        quantity: i.quantity,
+        price: i.price,
+        variants: i.subtotal / i.quantity - i.price,
+      }));
+      const rule = voucher
+        ? {
+            type: voucher.type,
+            value: Number(voucher.value),
+            applicableProductIds: voucher.applicable_product_ids,
+            minSpend: voucher.min_spend,
+            maxDiscount: voucher.max_discount,
+          }
+        : null;
+      const sum = orderTotals(
+        lines,
+        rule,
+        {
+          enableTax: store?.enable_tax === true,
+          taxPercentage: store?.tax_percentage,
+        },
+        method as Method | null,
+      );
+      if (
+        Number.isFinite(Number(body.expectedTotal)) &&
+        Number(body.expectedTotal) !== sum.total
+      )
         throw new ApiError(
           409,
-          left > 0
-            ? `Stok ${p.name} tinggal ${left}.`
-            : `${p.name} sudah habis.`,
+          'Harga baru saja berubah. Periksa lagi keranjang Anda.',
         );
-    }
+      const split = splitting
+        ? splitAmounts(
+            sum.total,
+            body.split.map((s: any) => s?.amount),
+          )
+        : null;
+      if (splitting && !split)
+        throw new ApiError(
+          400,
+          'Pembagian tagihan tidak sesuai dengan total. Atur ulang.',
+        );
 
-    const lines: PriceLine[] = items.map((i) => ({
-      productId: i.product_id,
-      quantity: i.quantity,
-      price: i.price,
-      variants: i.subtotal / i.quantity - i.price,
-    }));
-    const rule = voucher
-      ? {
-          type: voucher.type,
-          value: Number(voucher.value),
-          applicableProductIds: voucher.applicable_product_ids,
-          minSpend: voucher.min_spend,
-          maxDiscount: voucher.max_discount,
-        }
-      : null;
-    const sum = orderTotals(
-      lines,
-      rule,
-      {
-        enableTax: store?.enable_tax === true,
-        taxPercentage: store?.tax_percentage,
-      },
-      method as Method | null,
-    );
-    if (
-      Number.isFinite(Number(body.expectedTotal)) &&
-      Number(body.expectedTotal) !== sum.total
-    )
-      throw new ApiError(
-        409,
-        'Harga baru saja berubah. Periksa lagi keranjang Anda.',
-      );
-    const split = splitting
-      ? splitAmounts(
-          sum.total,
-          body.split.map((s: any) => s?.amount),
-        )
-      : null;
-    if (splitting && !split)
-      throw new ApiError(
-        400,
-        'Pembagian tagihan tidak sesuai dengan total. Atur ulang.',
-      );
-
-    // Huruf W membedakannya dari nomor antrian buatan perangkat kasir.
-    const queue = (Number(counter.get('last')) || 0) + 1;
-    // Split bill dengan bagian tunai perlu diketahui kasir sejak awal.
-    const channel = splitting
-      ? body.split.some((p: any) => p?.method === 'tunai')
-        ? 'kasir'
-        : 'online'
-      : isOnline(method as Method | null)
-        ? 'online'
-        : method!.category === 'tunai'
+      // Huruf W membedakannya dari nomor antrian buatan perangkat kasir.
+      const queue = (Number(counter.get('last')) || 0) + 1;
+      // Split bill dengan bagian tunai perlu diketahui kasir sejak awal.
+      const channel = splitting
+        ? body.split.some((p: any) => p?.method === 'tunai')
           ? 'kasir'
-          : 'manual';
-    const label = splitting
-      ? `Split bill ${split!.length} orang`
-      : method!.name;
-    const order: DocumentData = {
-      id,
-      outlet_id: outlet.id,
-      outlet_name: outlet.name,
-      brand_id: outlet.brand_id ?? null,
-      source: 'self_order',
-      revision: 1,
-      business_date: date,
-      date: now.toISOString(),
-      receipt_number: [
-        String(outlet.code || 'MOORA')
-          .toUpperCase()
-          .replace(/[^A-Z0-9]/g, ''),
-        date.replace(/-/g, '').slice(2),
-        'WEB',
-        id.slice(0, 5).toUpperCase(),
-      ].join('-'),
-      queue_number: `W${queue}`,
-      subtotal: sum.subtotal,
-      discount_type: voucher?.type ?? null,
-      discount_value: Number(voucher?.value) || 0,
-      discount_amount: sum.discount,
-      voucher_code: voucher?.code ?? null,
-      tax_and_service: sum.tax + sum.adminFee,
-      tax_amount: sum.tax,
-      admin_fee: sum.adminFee,
-      total: sum.total,
-      profit:
-        items.reduce((total, i) => total + i.subtotal - i.hpp * i.quantity, 0) -
-        sum.discount,
-      payment_method_id: method?.id ?? 'split',
-      payment_method_name: label,
-      payment_channel: channel,
-      payment_amount: 0,
-      payments: [],
-      change: 0,
-      split: split
-        ? split.map((amount, i) => ({
-            amount,
-            method: body.split[i]?.method === 'tunai' ? 'tunai' : 'qris',
-          }))
-        : null,
-      status: 'belum lunas',
-      kitchen_status: 'pending',
-      needs_kitchen: items.some(
-        (i) => !skip.has(String(menu.get(i.product_id)!.category_id)),
-      ),
-      customer_name: name,
-      whatsapp: phone ? phoneKey(phone) : null,
-      table_number: table,
-      remarks: null,
-      cashier_name: 'Self Order',
-      cashier_id: null,
-      opened_at: now.toISOString(),
-      closed_at: null,
-      items,
-      updated_at: FieldValue.serverTimestamp(),
-    };
-    tx.create(ref, order);
-    tx.set(counterRef, { last: queue, outlet_id: outlet.id, date });
-    mirror(tx, db, order);
-    for (const [productId, quantity] of need)
-      tx.update(
-        db.doc(
-          usesOutletStock
-            ? `outlet_products/${outlet.id}_${productId}`
-            : `products/${productId}`,
+          : 'online'
+        : isOnline(method as Method | null)
+          ? 'online'
+          : method!.category === 'tunai'
+            ? 'kasir'
+            : 'manual';
+      const label = splitting
+        ? `Split bill ${split!.length} orang`
+        : method!.name;
+      const order: DocumentData = {
+        id,
+        outlet_id: outlet.id,
+        outlet_name: outlet.name,
+        brand_id: outlet.brand_id ?? null,
+        source: 'self_order',
+        revision: 1,
+        business_date: date,
+        date: now.toISOString(),
+        receipt_number: [
+          String(outlet.code || 'MOORA')
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, ''),
+          date.replace(/-/g, '').slice(2),
+          'WEB',
+          id.slice(0, 5).toUpperCase(),
+        ].join('-'),
+        queue_number: `W${queue}`,
+        subtotal: sum.subtotal,
+        discount_type: voucher?.type ?? null,
+        discount_value: Number(voucher?.value) || 0,
+        discount_amount: sum.discount,
+        voucher_code: voucher?.code ?? null,
+        tax_and_service: sum.tax + sum.adminFee,
+        tax_amount: sum.tax,
+        admin_fee: sum.adminFee,
+        total: sum.total,
+        profit:
+          items.reduce(
+            (total, i) => total + i.subtotal - i.hpp * i.quantity,
+            0,
+          ) - sum.discount,
+        payment_method_id: method?.id ?? 'split',
+        payment_method_name: label,
+        payment_channel: channel,
+        payment_amount: 0,
+        payments: [],
+        change: 0,
+        split: split
+          ? split.map((amount, i) => ({
+              amount,
+              method: body.split[i]?.method === 'tunai' ? 'tunai' : 'qris',
+            }))
+          : null,
+        status: 'belum lunas',
+        kitchen_status: 'pending',
+        needs_kitchen: items.some(
+          (i) => !skip.has(String(menu.get(i.product_id)!.category_id)),
         ),
-        { stock: FieldValue.increment(-quantity) },
-      );
-    return order;
-  });
+        customer_name: name,
+        whatsapp: phone ? phoneKey(phone) : null,
+        table_number: table,
+        remarks: null,
+        cashier_name: 'Self Order',
+        cashier_id: null,
+        opened_at: now.toISOString(),
+        closed_at: null,
+        items,
+        updated_at: FieldValue.serverTimestamp(),
+      };
+      tx.create(ref, order);
+      tx.set(counterRef, { last: queue, outlet_id: outlet.id, date });
+      mirror(tx, db, order);
+      for (const [productId, quantity] of need)
+        tx.update(
+          db.doc(
+            usesOutletStock
+              ? `outlet_products/${outlet.id}_${productId}`
+              : `products/${productId}`,
+          ),
+          { stock: FieldValue.increment(-quantity) },
+        );
+      return order;
+    },
+  );
   if (created) await onCreated?.(saved);
   return saved;
 }
